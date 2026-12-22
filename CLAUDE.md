@@ -9,7 +9,7 @@ Ahmad is a designer with basic HTML/CSS who is learning how games are built. Kee
 - Dex and his world are original. Don't use characters, art or names from existing games (e.g. League of Legends, Mario).
 
 ## Every change is a checkpoint
-1. Work on a branch and open a pull request. `main` is the live site (GitHub Pages), so nothing reaches `main` without Ahmad merging it.
+1. Work on a branch and open a pull request. `main` is the live site (GitHub Pages). Ahmad said Claude doesn't need to ask before merging: once a checkpoint is tested, merge its PR yourself.
 2. Add `docs/build-log/NN-short-name.md` in the same PR, with: what changed (table), decisions and reasoning, concepts (each new idea explained once, where it first appears), and "Try it yourself" steps.
 3. Add the checkpoint's row to the table in `docs/README.md`.
 4. After merge, push the merge commit as a branch named `checkpoint-NN` (tag pushes are blocked from Claude's sessions, branches work), then mark the row Done.

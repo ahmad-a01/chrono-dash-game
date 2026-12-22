@@ -17,6 +17,7 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 3 | Playable on the web | [03-github-pages.md](build-log/03-github-pages.md) | `checkpoint-03` | Done |
 | 4 | Game feel | [04-game-feel.md](build-log/04-game-feel.md) | `checkpoint-04` | Done |
 | 5 | Three runners, bats, gems and music | [05-runners-bats-gems-music.md](build-log/05-runners-bats-gems-music.md) | `checkpoint-05` | Done |
+| 6 | Harder over time, and new worlds | [06-ramp-and-worlds.md](build-log/06-ramp-and-worlds.md) | `checkpoint-06` | In review |
 
 ## Checkpoints: how to go back
 
@@ -38,7 +39,8 @@ The whole game is one file, `index.html`, read from top to bottom:
 index.html
 ├── <style>            Page colors, the embedded pixel font, the phone "rotate" hint.
 └── <script>
-    ├── TUNING KNOBS   Every number that controls the feel, plus colors, names and Dex's lines.
+    ├── TUNING KNOBS   Every number that controls the feel, including how fast it gets harder.
+    ├── WORLDS         Twilight Ruins, Ember Canyon, Frost Peaks: colors, hills, weather, music key.
     ├── THE RUNNERS    Dex, Liz and Sven: pixel art, colors and lines. Plus bat and gem art.
     ├── SETUP          The little 320 x 180 screen, sprites, stars and hills.
     ├── SAVING         Best score in the browser (localStorage).
