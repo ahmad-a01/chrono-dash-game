@@ -19,6 +19,7 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 5 | Three runners, bats, gems and music | [05-runners-bats-gems-music.md](build-log/05-runners-bats-gems-music.md) | `checkpoint-05` | Done |
 | 6 | Harder over time, and new worlds | [06-ramp-and-worlds.md](build-log/06-ramp-and-worlds.md) | `checkpoint-06` | Done |
 | 7 | Choose your runner | [07-choose-your-runner.md](build-log/07-choose-your-runner.md) | `checkpoint-07` | Done |
+| 8 | Welcome screen, and cards only the first time | [08-welcome-and-first-time-cards.md](build-log/08-welcome-and-first-time-cards.md) | `checkpoint-08` | Done |
 
 ## Checkpoints: how to go back
 
@@ -44,7 +45,7 @@ index.html
     ├── WORLDS         Twilight Ruins, Ember Canyon, Frost Peaks: colors, hills, weather, music key.
     ├── THE RUNNERS    Dex, Liz and Sven: pixel art, colors and lines. Plus bat and gem art.
     ├── SETUP          The little 320 x 180 screen, sprites, stars and hills.
-    ├── SAVING         Best score in the browser (localStorage).
+    ├── SAVING         Best score, sound setting and runner in the browser (localStorage).
     ├── SCALING        Fits the game to any screen at 16:9.
     ├── SOUND EFFECTS  Synthesized chiptune beeps, and the mute button.
     ├── MUSIC          The background loop, written as notes in code.

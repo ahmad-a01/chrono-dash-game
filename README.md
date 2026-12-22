@@ -9,7 +9,7 @@ Pick a runner (calm **Dex**, bubbly **Liz** or fierce, odd **Sven**) and dash th
 Open `index.html` in any browser. You don't need to install or build anything.
 
 - **Jump:** tap the screen, click, or press Space or the up arrow. Tap for a small hop, hold to jump higher.
-- **Pick a runner:** the game opens on three cards. Tap one, or use Left / Right and Enter. Tap RUNNERS on the start screen to come back.
+- **Pick a runner:** the first time you play, a welcome screen leads to three cards. Tap one, or use Left / Right and Enter. Your runner is remembered after that. Tap SWITCH RUNNER on the start or game over screen to change.
 - **Sound and music:** tap the speaker in the top left, or press M
 - On a phone, turn it sideways for the biggest view
 
