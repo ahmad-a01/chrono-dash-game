@@ -17,7 +17,7 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 3 | Playable on the web | [03-github-pages.md](build-log/03-github-pages.md) | `checkpoint-03` | Done |
 | 4 | Game feel | [04-game-feel.md](build-log/04-game-feel.md) | `checkpoint-04` | Done |
 | 5 | Three runners, bats, gems and music | [05-runners-bats-gems-music.md](build-log/05-runners-bats-gems-music.md) | `checkpoint-05` | Done |
-| 6 | Harder over time, and new worlds | [06-ramp-and-worlds.md](build-log/06-ramp-and-worlds.md) | `checkpoint-06` | In review |
+| 6 | Harder over time, and new worlds | [06-ramp-and-worlds.md](build-log/06-ramp-and-worlds.md) | `checkpoint-06` | Done |
 
 ## Checkpoints: how to go back
 
