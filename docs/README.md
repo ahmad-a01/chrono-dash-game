@@ -1,0 +1,59 @@
+# Building Chrono Dash: the learning guide
+
+These docs explain what was built at each checkpoint, why it was built that way, and how to explore it yourself. They're written for a designer learning to read and change code, not for an engineer.
+
+## How to use this
+
+1. Open the checkpoint's page below alongside its commit or pull request on GitHub.
+2. Read "What changed" first, then follow the "Try it yourself" steps.
+3. The "Concepts" sections explain one new idea at a time. Each idea is explained only once, in the checkpoint where it first appears.
+
+## Checkpoints
+
+| # | Checkpoint | Guide | Saved as | Status |
+| --- | --- | --- | --- | --- |
+| 1 | The playable core | [01-playable-core.md](build-log/01-playable-core.md) | `checkpoint-02` (shared with 2) | Done |
+| 2 | Retro look and Dex | [02-retro-look-and-dex.md](build-log/02-retro-look-and-dex.md) | `checkpoint-02` | Done |
+| 3 | Playable on the web | [03-github-pages.md](build-log/03-github-pages.md) | `checkpoint-03` | Done |
+
+## Checkpoints: how to go back
+
+Every finished checkpoint is saved on GitHub as a **tag**, like `checkpoint-03`. A tag is a bookmark on one exact version of the code. It never moves, so you can always get back to it.
+
+From checkpoint 4 on, each checkpoint arrives as its own **pull request** (PR): a proposed change you can read, play and approve before it reaches the live game. Nothing goes live until you merge it.
+
+**To play an old version:** on GitHub, open **Tags** (from the branch menu, or `https://github.com/ahmad-a01/chrono-dash-game/tags`), pick a checkpoint, download the zip, and open its `index.html`.
+
+**To undo a checkpoint you don't like:** open its merged pull request on GitHub and click **Revert**. GitHub makes a new pull request that takes the change back out, and merging it puts the live game back how it was. Nothing is deleted, so you can always change your mind again.
+
+**Or just ask Claude:** "go back to checkpoint 3" or "undo the screen shake from checkpoint 4" works too.
+
+## A map of the code
+
+The whole game is one file, `index.html`, read from top to bottom:
+
+```
+index.html
+├── <style>            Page colors, the embedded pixel font, the phone "rotate" hint.
+└── <script>
+    ├── TUNING KNOBS   Every number that controls the feel, plus colors, names and Dex's lines.
+    ├── PIXEL ART      Dex drawn as grids of letters, and the palette for each letter.
+    ├── SETUP          The little 320 x 180 screen, sprites, stars and hills.
+    ├── SAVING         Best score in the browser (localStorage).
+    ├── SCALING        Fits the game to any screen at 16:9.
+    ├── INPUT          Tap, click, Space or Up arrow.
+    ├── OBSTACLES      Pillars and crystals, spaced so every gap can be cleared.
+    ├── UPDATE         Moves everything forward a tiny step in time.
+    ├── DRAW           Paints sky, hills, ground, obstacles, Dex and the text.
+    └── GAME LOOP      Runs update + draw once per screen refresh.
+```
+
+Other files:
+
+```
+README.md            The front page of the repo.
+.nojekyll            Tells GitHub Pages to publish the files as they are.
+CLAUDE.md            Working rules for Claude, so every session documents and checkpoints the same way.
+docs/                You are here.
+docs/images/         Screenshots used in the docs.
+```

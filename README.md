@@ -1,7 +1,7 @@
 # Chrono Dash Game
 An endless running game with a retro theme.
 
-![Start screen](docs/preview-start-screen.png)
+![Start screen](docs/images/preview-start-screen.png)
 
 Run as **Dex**, a small time-bending hero with a glowing staff, through a purple pixel-art night world. Jump the stone pillars and time crystals, and see how far you get. It's made for phones first and works on desktop too.
 
@@ -27,4 +27,4 @@ Everything you'd want to tune is a named constant at the top of the `<script>` i
 ## Credits
 Font: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) by CodeMan38, SIL Open Font License 1.1 (embedded in `index.html`).
 
-![Gameplay](docs/preview-gameplay.png)
+![Gameplay](docs/images/preview-gameplay.png)
