@@ -20,6 +20,7 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 6 | Harder over time, and new worlds | [06-ramp-and-worlds.md](build-log/06-ramp-and-worlds.md) | `checkpoint-06` | Done |
 | 7 | Choose your runner | [07-choose-your-runner.md](build-log/07-choose-your-runner.md) | `checkpoint-07` | Done |
 | 8 | Welcome screen, and cards only the first time | [08-welcome-and-first-time-cards.md](build-log/08-welcome-and-first-time-cards.md) | `checkpoint-08` | Done |
+| 9 | Special abilities | [09-special-abilities.md](build-log/09-special-abilities.md) | `checkpoint-09` | Done |
 
 ## Checkpoints: how to go back
 
@@ -50,6 +51,7 @@ index.html
     ├── SOUND EFFECTS  Synthesized chiptune beeps, and the mute button.
     ├── MUSIC          The background loop, written as notes in code.
     ├── INPUT          Tap, click, Space or Up arrow. Hold to jump higher. Arrows pick a runner.
+    ├── ABILITIES      Slow Time, Gem Magnet and Smash, with their timers.
     ├── OBSTACLES      Pillars, crystals and bats (plus gems), spaced so every gap is fair.
     ├── PARTICLES      Dust and sparks.
     ├── UPDATE         Moves everything forward a tiny step in time.
