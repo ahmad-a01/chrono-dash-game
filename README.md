@@ -3,13 +3,14 @@ An endless running game with a retro theme.
 
 ![Start screen](docs/images/preview-start-screen.png)
 
-Run as **Dex**, a small time-bending hero with a glowing staff, through a purple pixel-art night world. Jump the stone pillars and time crystals, and see how far you get. It's made for phones first and works on desktop too.
+Pick a runner (calm **Dex**, bubbly **Liz** or fierce, odd **Sven**) and dash through a purple pixel-art night world. Jump the stone pillars and time crystals, stay low under the time bats, and grab gems for bonus points. It's made for phones first and works on desktop too.
 
 ## Play
 Open `index.html` in any browser. You don't need to install or build anything.
 
 - **Jump:** tap the screen, click, or press Space or the up arrow. Tap for a small hop, hold to jump higher.
-- **Sound:** tap the speaker in the top left, or press M
+- **Pick a runner:** tap the arrows beside them on the start screen, or press Left / Right
+- **Sound and music:** tap the speaker in the top left, or press M
 - On a phone, turn it sideways for the biggest view
 
 ## Tweak the feel
@@ -20,13 +21,14 @@ Everything you'd want to tune is a named constant at the top of the `<script>` i
 | `GRAVITY` / `JUMP_VELOCITY` | How heavy Dex feels and how high he jumps |
 | `FALL_GRAVITY` / `SHORT_HOP_GRAVITY` | How snappy the fall is, and how small a quick tap's hop is |
 | `SQUASH_AMOUNT`, `SHAKE_STRENGTH`, `HIT_STOP_TIME`... | The "juice": squash and stretch, screen shake, the freeze on impact |
-| `SOUND_VOLUME` | How loud the beeps are |
+| `SOUND_VOLUME` / `MUSIC_VOLUME` / `MUSIC_BPM` | Sound effect and music loudness, and the music's tempo |
+| `BAT_START_SCORE` / `BAT_CHANCE` | When bats start showing up, and how often |
+| `GEM_POINTS`, `GEM_ROW_EVERY`... | What gems are worth and how often they appear |
 | `START_SPEED` / `SPEED_INCREASE` / `MAX_SPEED` | How fast the world scrolls and how quickly it speeds up |
 | `SPAWN_MIN_TIME` / `SPAWN_MAX_TIME` | How often obstacles appear |
 | `CRYSTAL_CHANCE` | How many obstacles are crystals instead of pillars |
 | `COLORS` | The whole palette |
-| `DEX_LINES` / `DEX_GAME_OVER_LINES` | What Dex says on the start and game over screens |
-| `HERO_RUN_1`, `HERO_JUMP`, ... | Dex's pixel art, drawn as letter grids |
+| `RUNNERS` | Each runner's pixel art, colors, and what they say |
 
 ## How it was built
 The [learning guide](docs/README.md) explains every checkpoint step by step, and how to go back to any of them.

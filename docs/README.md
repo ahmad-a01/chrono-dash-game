@@ -16,6 +16,7 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 2 | Retro look and Dex | [02-retro-look-and-dex.md](build-log/02-retro-look-and-dex.md) | `checkpoint-02` | Done |
 | 3 | Playable on the web | [03-github-pages.md](build-log/03-github-pages.md) | `checkpoint-03` | Done |
 | 4 | Game feel | [04-game-feel.md](build-log/04-game-feel.md) | `checkpoint-04` | Done |
+| 5 | Three runners, bats, gems and music | [05-runners-bats-gems-music.md](build-log/05-runners-bats-gems-music.md) | `checkpoint-05` | In review |
 
 ## Checkpoints: how to go back
 
@@ -38,13 +39,14 @@ index.html
 ├── <style>            Page colors, the embedded pixel font, the phone "rotate" hint.
 └── <script>
     ├── TUNING KNOBS   Every number that controls the feel, plus colors, names and Dex's lines.
-    ├── PIXEL ART      Dex drawn as grids of letters, and the palette for each letter.
+    ├── THE RUNNERS    Dex, Liz and Sven: pixel art, colors and lines. Plus bat and gem art.
     ├── SETUP          The little 320 x 180 screen, sprites, stars and hills.
     ├── SAVING         Best score in the browser (localStorage).
     ├── SCALING        Fits the game to any screen at 16:9.
-    ├── SOUND          Synthesized chiptune beeps, and the mute button.
-    ├── INPUT          Tap, click, Space or Up arrow. Hold to jump higher.
-    ├── OBSTACLES      Pillars and crystals, spaced so every gap can be cleared.
+    ├── SOUND EFFECTS  Synthesized chiptune beeps, and the mute button.
+    ├── MUSIC          The background loop, written as notes in code.
+    ├── INPUT          Tap, click, Space or Up arrow. Hold to jump higher. Arrows pick a runner.
+    ├── OBSTACLES      Pillars, crystals and bats (plus gems), spaced so every gap is fair.
     ├── PARTICLES      Dust and sparks.
     ├── UPDATE         Moves everything forward a tiny step in time.
     ├── DRAW           Paints sky, hills, ground, obstacles, Dex and the text.

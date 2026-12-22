@@ -80,7 +80,7 @@
   // =====================================================================
 
   // --- Jump & gravity ---
-  const GRAVITY           = 900;   // how fast Dex slows down on the way up. Higher = heavier.
+  const GRAVITY           = 900;   // how fast the runner slows down on the way up. Higher = heavier.
   const JUMP_VELOCITY     = 360;   // upward speed at the start of a jump. Higher = jumps higher.
   const FALL_GRAVITY      = 1.6;   // gravity is this many times stronger on the way down (snappy, not floaty)
   const SHORT_HOP_GRAVITY = 2.0;   // gravity multiplier while rising after you let go (quick tap = small hop)
@@ -95,22 +95,39 @@
   const SPAWN_MIN_TIME = 0.9;   // shortest wait between obstacles (seconds)
   const SPAWN_MAX_TIME = 1.9;   // longest wait between obstacles (seconds)
   const SAFE_GAP_SCALE = 1.15;  // safety margin on the minimum gap (1 = just barely clearable)
-  const CRYSTAL_CHANCE = 0.4;   // share of obstacles that are crystals (the rest are stone pillars)
+  const CRYSTAL_CHANCE = 0.4;   // share of ground obstacles that are crystals (the rest are stone pillars)
+
+  // --- Flying obstacles (time bats): stay on the ground and let them pass over you ---
+  const BAT_START_SCORE = 150;  // bats only show up once you reach this score
+  const BAT_CHANCE      = 0.3;  // once they've started, share of obstacles that are bats
+  const BAT_Y           = 118;  // height they fly at: just above a standing runner's head
+
+  // --- Gems ---
+  const GEM_POINTS            = 10;    // points per gem
+  const GEM_OVER_OBSTACLE     = 0.35;  // chance a gem floats above a ground obstacle (jump to grab it)
+  const GEM_UNDER_BAT         = 0.5;   // chance a gem sits under a bat (stay down to grab it)
+  const GEM_ROW_EVERY         = 2.5;   // seconds between little rows of gems on the ground
+  const GEM_ROW_LENGTH        = 3;     // gems in a row
 
   // --- Score ---
   const SCORE_PER_PIXEL = 0.25; // 4 pixels travelled = 1 point
   const MILESTONE_EVERY = 100;  // points between "ding!" celebrations
 
   // --- Juice: the little touches that make it feel good ---
-  const SQUASH_AMOUNT    = 0.3;   // how much Dex stretches on takeoff and squashes on landing (0 = none)
-  const SQUASH_RECOVER   = 12;    // how fast he springs back to his normal shape
-  const DUST_PER_LANDING = 6;     // dust puffs when Dex lands
+  const SQUASH_AMOUNT    = 0.3;   // how much the runner stretches on takeoff and squashes on landing (0 = none)
+  const SQUASH_RECOVER   = 12;    // how fast they spring back to normal shape
+  const DUST_PER_LANDING = 6;     // dust puffs on landing
   const RUN_DUST_EVERY   = 0.14;  // seconds between little dust puffs while running
-  const SHAKE_STRENGTH   = 3;     // pixels the screen shakes when Dex gets hit
+  const SHAKE_STRENGTH   = 3;     // pixels the screen shakes on a crash
   const SHAKE_TIME       = 0.35;  // how long the shake lasts
   const HIT_STOP_TIME    = 0.12;  // a tiny freeze on impact, so the hit really lands
   const FLASH_TIME       = 0.15;  // white flash on impact
-  const SOUND_VOLUME     = 0.15;  // 0 = silent, 1 = loud
+
+  // --- Sound & music ---
+  const SOUND_VOLUME     = 0.15;  // sound effects. 0 = silent, 1 = loud
+  const MUSIC_VOLUME     = 0.07;  // background music
+  const MUSIC_BPM        = 96;    // music tempo (beats per minute)
+  const MUSIC_LEAD_SPEED = 180;   // the melody joins in once the world is this fast
 
   // --- Small quality-of-life ---
   const RESTART_DELAY  = 0.5;   // seconds on game over before a tap restarts (stops accidental restarts)
@@ -120,37 +137,15 @@
   const GAME_WIDTH   = 320;     // the retro pixel screen. 320 x 180 is a 16:9 shape.
   const GAME_HEIGHT  = 180;
   const GROUND_Y     = 148;     // where the ground surface is, from the top
-  const PLAYER_X     = 40;      // how far from the left edge the hero stands
-  const MUTE_BUTTON  = { x: 6, y: 6, size: 12 };   // the speaker button, top left
-
-  // --- Names & text ---
+  const PLAYER_X     = 40;      // how far from the left edge the runner stands
   const GAME_TITLE   = 'CHRONO DASH';
-  const HERO_NAME    = 'DEX';
+  const BUBBLE_LINE_TIME = 5;   // seconds before the runner says something new on the start screen
 
-  // --- What Dex says ---
-  // One line is picked at random each time. Add, remove or rewrite freely.
-  const DEX_LINES = [            // on the start screen
-    "Relax. I've got time. Literally.",
-    "Calm mind. Quick feet.",
-    "Rule one: don't touch the crystals.",
-    "Let's make this look easy.",
-    "I'd stretch, but I'm already this good.",
-    "Jokes later. Running now.",
-    "Tap when ready. I was born ready.",
-    "Fast is fine. Precise is better.",
-    "Every second counts. I count them.",
-    "Don't worry. I've done this before. Tomorrow.",
-  ];
-  const DEX_GAME_OVER_LINES = [  // after a crash. Keep these short: one line fits best.
-    "Okay. That one's on me.",
-    "I meant to do that.",
-    "Again. Focus this time.",
-    "Shake it off. Go again.",
-    "Crystals 1, Dex 0.",
-    "Rewind. Retry.",
-    "Not my best. Not my last.",
-  ];
-  const BUBBLE_LINE_TIME = 5;   // seconds before Dex says something new on the start screen
+  // Tap areas, in game pixels: { x, y, w, h }
+  const MUTE_BUTTON   = { x: 6,   y: 6,   w: 12,  h: 12 };   // speaker, top left
+  const PREV_RUNNER   = { x: 10,  y: 112, w: 26,  h: 46 };   // left arrow beside the runner
+  const NEXT_RUNNER   = { x: 56,  y: 112, w: 26,  h: 46 };   // right arrow beside the runner
+  const RUNNERS_BUTTON = { x: 104, y: 157, w: 112, h: 15 };  // "CHANGE RUNNER" on the game over screen
 
   // --- Colors (purple retro palette) ---
   const COLORS = {
@@ -174,6 +169,7 @@
     crystalLight:'#ffc2e6',
     crystalDark: '#a8216e',
     dust:        '#c9a8ff',
+    gem:         '#3df2d8',
     text:        '#fff3c4',   // warm cream, like old arcade text
     textShadow:  '#140a26',
     accent:      '#3df2d8',
@@ -182,69 +178,231 @@
   const FONT = '"Press Start 2P", monospace';
   const BEST_SCORE_KEY = 'chronoDash.bestScore';   // names used to save things in the browser
   const MUTED_KEY      = 'chronoDash.muted';
+  const RUNNER_KEY     = 'chronoDash.runner';
 
 
   // =====================================================================
-  //  PIXEL ART
-  //  Each sprite is a little grid of letters. Each letter is one pixel,
-  //  and the palette below says which color each letter means.
-  //  "." means see-through. Edit these to redraw the hero by hand.
+  //  THE RUNNERS
+  //  Each runner has a name, a main color, pixel art, and things they say.
+  //  Pixel art is a grid of letters: each letter is one pixel, the
+  //  palette says which color each letter means, and "." is see-through.
+  //  Every runner is 12 pixels wide and 16 tall: 10 rows of "top"
+  //  (head, body, gear) plus 6 rows of legs shared by everyone.
   // =====================================================================
-  const HERO_PALETTE = {
-    k: '#140a26',  // outline
-    h: '#7b3fe4',  // hood
-    l: '#a77bff',  // hood highlight
-    v: '#3df2d8',  // visor
-    s: '#f2c29b',  // skin
-    o: '#ff9e3d',  // scarf
-    b: '#2a2f6b',  // pants
-    w: '#fff3c4',  // boots
-    t: '#3df2d8',  // staff glow
-    g: '#ffffff',  // staff tip sparkle
-    m: '#8a5a2b',  // staff handle
-  };
-
-  // Dex is 12 pixels wide, 16 tall. Three poses: two running, one jumping.
-  const HERO_TOP = [
-    '....kkkkk..g',
-    '...klllhhkgt',
-    '..khhhhhhhkt',
-    '..khhvvvvvkt',
-    '..khvvsvvskm',
-    '...ksssssskm',
-    '..kooooooo.m',
-    '.khhhhhhhkkm',
-    '.khlhhhhhkss',
-    '..kkhhhhhk.m',
-  ];
-  const HERO_RUN_1 = HERO_TOP.concat([
+  const LEGS_RUN_1 = [
     '...kbbbbbk..',
     '..kbbk.kbbk.',
     '..kbk...kbk.',
     '.kwwk...kwk.',
     '.kkk.....kk.',
     '............',
-  ]);
-  const HERO_RUN_2 = HERO_TOP.concat([
+  ];
+  const LEGS_RUN_2 = [
     '...kbbbbbk..',
     '....kbbbk...',
     '....kbbk....',
     '....kwwk....',
     '....kkkk....',
     '............',
-  ]);
-  const HERO_JUMP = HERO_TOP.concat([
+  ];
+  const LEGS_JUMP = [
     '...kbbbbbk..',
     '..kbbkkbbbk.',
     '.kwwk..kwwk.',
     '.kkk....kkk.',
     '............',
     '............',
-  ]);
+  ];
+
+  const RUNNERS = [
+    {
+      name: 'DEX',
+      tagline: 'CALM. CONFIDENT. ON TIME.',
+      color: '#a77bff',                       // used for his name label
+      palette: {
+        k: '#140a26',  // outline
+        h: '#7b3fe4',  // hood
+        l: '#a77bff',  // hood highlight
+        v: '#3df2d8',  // visor
+        s: '#f2c29b',  // skin
+        o: '#ff9e3d',  // scarf
+        b: '#2a2f6b',  // pants
+        w: '#fff3c4',  // boots
+        t: '#3df2d8',  // staff glow
+        g: '#ffffff',  // staff tip sparkle
+        m: '#8a5a2b',  // staff handle
+      },
+      top: [                                  // hooded, with a visor and a glowing staff
+        '....kkkkk..g',
+        '...klllhhkgt',
+        '..khhhhhhhkt',
+        '..khhvvvvvkt',
+        '..khvvsvvskm',
+        '...ksssssskm',
+        '..kooooooo.m',
+        '.khhhhhhhkkm',
+        '.khlhhhhhkss',
+        '..kkhhhhhk.m',
+      ],
+      lines: [
+        "Relax. I've got time. Literally.",
+        "Calm mind. Quick feet.",
+        "Rule one: don't touch the crystals.",
+        "Let's make this look easy.",
+        "I'd stretch, but I'm already this good.",
+        "Jokes later. Running now.",
+        "Tap when ready. I was born ready.",
+        "Fast is fine. Precise is better.",
+        "Every second counts. I count them.",
+        "Don't worry. I've done this before. Tomorrow.",
+      ],
+      gameOverLines: [                        // keep these short: one line fits best
+        "Okay. That one's on me.",
+        "I meant to do that.",
+        "Again. Focus this time.",
+        "Shake it off. Go again.",
+        "Crystals 1, Dex 0.",
+        "Rewind. Retry.",
+        "Not my best. Not my last.",
+      ],
+    },
+    {
+      name: 'LIZ',
+      tagline: 'BUBBLY. BOUNCY. UNSTOPPABLE.',
+      color: '#7fd8ff',
+      palette: {
+        k: '#140a26',  // outline
+        h: '#f4f1ff',  // silver-white bob haircut
+        s: '#f7c7a3',  // skin
+        e: '#140a26',  // eyes
+        p: '#ff7bb0',  // big smile / blush
+        c: '#7fd8ff',  // light blue jacket
+        l: '#c8f1ff',  // jacket highlight
+        w: '#ffffff',  // jacket stripe and sneakers
+        b: '#3a5bb8',  // leggings
+        y: '#ffe066',  // star on her wand
+        m: '#ffffff',  // wand stick
+      },
+      top: [                                  // a bob haircut, a big smile, and a star wand
+        '...kkkkk...y',
+        '..khhhhhk.yy',
+        '.khhhhhhhkym',
+        '.khhsssshhkm',
+        '.khsesesshkm',
+        '.khssppsshkm',
+        '..kcccccck.m',
+        '.kccwcccckkm',
+        '.kclccccckss',
+        '..kkcccck..m',
+      ],
+      lines: [
+        "Ooh, shiny gems! Mine. All mine!",
+        "Let's gooo! Wait, which way is forward?",
+        "Hehe, crystals can't catch me!",
+        "Ready, set, SPARKLE!",
+        "I brought snacks. I ate the snacks.",
+        "Bet I can beat your best score!",
+        "Bats? Cute! Also scary. Mostly cute!",
+        "Speed is just fun, but faster!",
+      ],
+      gameOverLines: [
+        "Oopsie! Again!",
+        "That crystal cheated!",
+        "Meant to do that. Hehe.",
+        "Ow. Okay. Again again!",
+        "Best. Crash. Ever.",
+        "Boing! ...ouch.",
+      ],
+    },
+    {
+      name: 'SVEN',
+      tagline: 'FIERCE. ORANGE. UNUSUAL.',
+      color: '#ff9a3d',
+      palette: {
+        k: '#140a26',  // outline
+        o: '#ff7a1a',  // wild spiky hair
+        s: '#e8a77a',  // skin
+        e: '#140a26',  // fierce eyes
+        d: '#c4500f',  // beard
+        a: '#ff9a3d',  // orange armor
+        l: '#ffc27a',  // armor highlight
+        n: '#ffe2b8',  // armor emblem
+        r: '#9aa3b8',  // hammer head
+        m: '#6b3d1f',  // hammer handle
+        b: '#3a2a1a',  // trousers
+        w: '#7a4a2a',  // boots
+      },
+      top: [                                  // spiky hair, a beard, armor, and a big hammer
+        '..k.k.k..kkk',
+        '.kokokok.krk',
+        '.koooooookrk',
+        '.koossssokkk',
+        '.kosesesk.m.',
+        '.kodddddk.m.',
+        '..kaaaaak.m.',
+        '.kaanaaaakm.',
+        '.kalaaaaaks.',
+        '..kkaaaak.m.',
+      ],
+      lines: [
+        "My hammer is named Gerald.",
+        "I have fought eleven crystals. I lost to nine.",
+        "The moon is watching. I watch back.",
+        "Do not speak to me of bats.",
+        "I eat rocks for strength. Mostly gravel.",
+        "RAAAH. Also, hello.",
+        "Today I run. Tomorrow, who knows. Soup?",
+        "Gems are just rocks that tried harder.",
+      ],
+      gameOverLines: [
+        "Gerald, we have failed.",
+        "The ground tastes of defeat.",
+        "I will return. Angrier.",
+        "This is fine. I am fine.",
+        "Pain is a flavor.",
+        "RAAAH. (sad version)",
+      ],
+    },
+  ];
   const HERO_W = 12;
   const HERO_H = 16;
   // The collision box is a bit smaller than the drawing, so near-misses feel fair.
   const HITBOX = { x: 2, y: 1, w: 8, h: 14 };
+
+  // The time bat: two wing poses that flap.
+  const BAT_PALETTE = { k: '#140a26', g: '#ff5cb8', y: '#fff3c4' };
+  const BAT_WINGS_UP = [
+    'kk..........kk',
+    'kgk........kgk',
+    'kggk.kkkk.kggk',
+    '.kggkggggkggk.',
+    '..kkgyggygkk..',
+    '....kggggk....',
+    '.....kkkk.....',
+  ];
+  const BAT_WINGS_DOWN = [
+    '..............',
+    '.....kkkk.....',
+    '....kggggk....',
+    '.kkkgyggygkkk.',
+    'kggggggggggggk',
+    'kgk.kggggk.kgk',
+    'kk...kkkk...kk',
+  ];
+  const BAT_W = 14, BAT_H = 7;
+
+  // A gem.
+  const GEM_PALETTE = { k: '#140a26', c: '#3df2d8', w: '#ffffff', d: '#1fa79a' };
+  const GEM_ART = [
+    '..kkk..',
+    '.kwcck.',
+    'kwcccck',
+    'kccccdk',
+    '.kccdk.',
+    '..kdk..',
+    '...k...',
+  ];
+  const GEM_SIZE = 7;
 
 
   // =====================================================================
@@ -272,10 +430,15 @@
     });
     return img;
   }
-  const heroSprites = {
-    run: [makeSprite(HERO_RUN_1, HERO_PALETTE), makeSprite(HERO_RUN_2, HERO_PALETTE)],
-    jump: makeSprite(HERO_JUMP, HERO_PALETTE),
-  };
+  for (const runner of RUNNERS) {
+    runner.sprites = {
+      run: [makeSprite(runner.top.concat(LEGS_RUN_1), runner.palette),
+            makeSprite(runner.top.concat(LEGS_RUN_2), runner.palette)],
+      jump: makeSprite(runner.top.concat(LEGS_JUMP), runner.palette),
+    };
+  }
+  const batSprites = [makeSprite(BAT_WINGS_UP, BAT_PALETTE), makeSprite(BAT_WINGS_DOWN, BAT_PALETTE)];
+  const gemSprite = makeSprite(GEM_ART, GEM_PALETTE);
 
   // Background stars and hills are made once with random positions.
   const stars = Array.from({ length: 40 }, () => ({
@@ -302,19 +465,23 @@
 
   // Everything that changes while you play.
   let state = STATE.START;
+  let runnerIndex = loadRunner();   // which runner is picked (0 = Dex, 1 = Liz, 2 = Sven)
   let player;              // { y, velocityY, onGround, squash }
-  let obstacles;           // list of { type, x, width, height }
-  let particles = [];      // dust and sparks: list of { x, y, vx, vy, age, life, size, color, gravity, scrolls }
+  let obstacles;           // list of { type, x, width, height, top }
+  let gems;                // list of { x, y }
+  let particles = [];      // dust and sparks
   let speed;               // current world speed
   let distance = 0;        // total pixels travelled this run (also drives scrolling)
+  let gemsCollected = 0;   // gems picked up this run
   let spawnTimer;          // seconds until the next obstacle
+  let gemRowTimer;         // seconds until the next row of ground gems
   let gameOverTime;        // seconds on the game over screen
-  let clock = 0;           // seconds since the page opened (for blinking text and stars)
+  let clock = 0;           // seconds since the page opened (for blinking text and animation)
   let bestScore = loadBestScore();
   let newBest = false;
 
   let jumpHeld = false;    // is the jump button being held down right now?
-  let jumpBufferTime = 0;  // counts down after an early tap; if Dex lands before it hits 0, he jumps
+  let jumpBufferTime = 0;  // counts down after an early tap; if the runner lands before 0, they jump
   let runDustTimer = 0;    // counts down to the next running dust puff
   let lastMilestone = 0;   // how many "ding!"s this run has had
   let milestoneFlash = 0;  // counts down while the score flashes
@@ -322,8 +489,10 @@
   let flashTime = 0;       // counts down while the screen flashes white
   let muted = loadMuted();
 
-  let dexLine = pickLine(DEX_LINES);   // what Dex is saying right now
-  let dexLineTime = 0;                 // seconds since he started saying it
+  let heroLine = pickLine(runner().lines);   // what the runner is saying right now
+  let heroLineTime = 0;                      // seconds since they started saying it
+
+  function runner() { return RUNNERS[runnerIndex]; }
 
   function pickLine(list, previous) {
     let line;
@@ -335,10 +504,13 @@
   function resetGame() {
     player = { y: GROUND_Y - HERO_H, velocityY: 0, onGround: true, squash: 0 };
     obstacles = [];
+    gems = [];
     particles = [];
     speed = START_SPEED;
     distance = 0;
+    gemsCollected = 0;
     spawnTimer = 1.0;      // short pause before the first obstacle
+    gemRowTimer = 1.6;
     gameOverTime = 0;
     newBest = false;
     jumpBufferTime = 0;
@@ -380,6 +552,19 @@
     try { localStorage.setItem(MUTED_KEY, String(value)); } catch (e) { /* not available */ }
   }
 
+  function loadRunner() {
+    try {
+      const i = parseInt(localStorage.getItem(RUNNER_KEY), 10);
+      return i >= 0 && i < RUNNERS.length ? i : 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function saveRunner(value) {
+    try { localStorage.setItem(RUNNER_KEY, String(value)); } catch (e) { /* not available */ }
+  }
+
 
   // =====================================================================
   //  SCALING TO THE SCREEN
@@ -405,7 +590,7 @@
 
 
   // =====================================================================
-  //  SOUND
+  //  SOUND EFFECTS
   //  No sound files: every effect is a tiny synthesized "beep", like old
   //  game consoles made. Browsers only allow sound after the player has
   //  tapped or pressed a key, so the sound system starts on the first tap.
@@ -416,6 +601,7 @@
     try {
       if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
       if (audio.state === 'suspended') audio.resume();
+      startMusic();
     } catch (e) {
       audio = null;   // no sound on this browser; the game still works
     }
@@ -442,22 +628,138 @@
   const sounds = {
     jump:      () => tone(300, 720, 0.12, 'square', 0.5),
     land:      () => tone(160, 60, 0.06, 'triangle', 0.9),
+    gem:       () => { tone(1320, 1320, 0.05, 'square', 0.35); tone(1760, 1760, 0.09, 'square', 0.35, 0.05); },
     milestone: () => { tone(660, 660, 0.08, 'square', 0.4); tone(990, 990, 0.14, 'square', 0.4, 0.08); },
     hit:       () => { tone(440, 50, 0.45, 'sawtooth', 0.7); tone(110, 40, 0.3, 'square', 0.6); },
+    select:    () => tone(520, 780, 0.07, 'square', 0.4),
   };
 
   function toggleMute() {
     muted = !muted;
     saveMuted(muted);
     unlockAudio();
+    if (music.gain) music.gain.gain.setTargetAtTime(muted ? 0 : MUSIC_VOLUME, audio.currentTime, 0.05);
     if (!muted) tone(660, 660, 0.06, 'square', 0.4);   // a little blip so you know sound is on
   }
+
+
+  // =====================================================================
+  //  BACKGROUND MUSIC
+  //  An original chiptune loop in A minor, written as notes in code and
+  //  played by the same kind of synthesizer as the sound effects.
+  //
+  //  The loop is 4 bars long, each bar split into 16 small steps.
+  //  The chords go A minor, F, D minor, E: that last E chord pulls back
+  //  toward A minor, which gives it a tense, "keep going" feeling.
+  //
+  //  Layers build up as you play:
+  //    always:          bass + soft arpeggio (the chord, one note at a time)
+  //    while running:   hi-hat ticks
+  //    when it's fast:  the melody joins in
+  // =====================================================================
+  // Notes use MIDI numbers: 57 is the A below middle C, +12 is an octave up.
+  const MUSIC_CHORDS = [
+    { bass: 45, notes: [57, 60, 64] },   // A minor
+    { bass: 41, notes: [53, 57, 60] },   // F major
+    { bass: 38, notes: [50, 53, 57] },   // D minor
+    { bass: 40, notes: [52, 56, 59] },   // E major (the tense one)
+  ];
+  const MUSIC_BASS_PATTERN = [0, null, 0, null, 12, null, 0, null, 0, null, 0, null, 12, null, 7, null];
+  const MUSIC_ARP_PATTERN  = [0, 1, 2, 1];
+  // Melody: one list per bar of [step, note, length in steps].
+  const MUSIC_MELODY = [
+    [[0, 76, 6], [6, 74, 2], [8, 72, 4], [12, 71, 4]],
+    [[0, 72, 6], [6, 69, 2], [8, 72, 8]],
+    [[0, 74, 6], [6, 72, 2], [8, 69, 4], [12, 65, 4]],
+    [[0, 68, 4], [4, 71, 4], [8, 76, 8]],
+  ];
+
+  const music = { playing: false, step: 0, nextTime: 0, gain: null, noise: null };
+
+  function startMusic() {
+    if (!audio || music.playing) return;
+    music.playing = true;
+    music.gain = audio.createGain();
+    music.gain.gain.value = muted ? 0 : MUSIC_VOLUME;
+    music.gain.connect(audio.destination);
+    // A short burst of random noise, reused for every hi-hat tick.
+    music.noise = audio.createBuffer(1, audio.sampleRate * 0.05, audio.sampleRate);
+    const data = music.noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    music.step = 0;
+    music.nextTime = audio.currentTime + 0.1;
+    setInterval(scheduleMusic, 25);
+  }
+
+  // Every 25 ms, line up any notes due in the next ~0.12 s. Scheduling a
+  // little ahead keeps the beat steady even if the game stutters.
+  function scheduleMusic() {
+    if (!audio || audio.state !== 'running') return;
+    const stepTime = 60 / MUSIC_BPM / 4;
+    if (music.nextTime < audio.currentTime - 0.2) music.nextTime = audio.currentTime;   // catch up after a pause
+    while (music.nextTime < audio.currentTime + 0.12) {
+      playMusicStep(music.step, music.nextTime, stepTime);
+      music.nextTime += stepTime;
+      music.step = (music.step + 1) % 64;
+    }
+  }
+
+  function playMusicStep(step, time, stepTime) {
+    const bar = Math.floor(step / 16), beat = step % 16;
+    const chord = MUSIC_CHORDS[bar];
+
+    const bass = MUSIC_BASS_PATTERN[beat];
+    if (bass !== null) musicNote(chord.bass + bass, time, stepTime * 1.8, 'triangle', 1.0);
+
+    const arp = chord.notes[MUSIC_ARP_PATTERN[beat % 4]] + 12;
+    musicNote(arp, time, stepTime * 0.9, 'square', 0.22);
+
+    if (state === STATE.PLAYING && beat % 2 === 1) musicHat(time, beat % 4 === 3 ? 0.5 : 0.25);
+
+    if (state === STATE.PLAYING && speed >= MUSIC_LEAD_SPEED) {
+      for (const [s, note, len] of MUSIC_MELODY[bar]) {
+        if (s === beat) musicNote(note, time, stepTime * len * 0.95, 'square', 0.35);
+      }
+    }
+  }
+
+  function musicNote(midi, time, duration, type, volume) {
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);   // MIDI number to pitch
+    gain.gain.setValueAtTime(volume, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + duration);
+    osc.connect(gain).connect(music.gain);
+    osc.start(time);
+    osc.stop(time + duration + 0.02);
+  }
+
+  function musicHat(time, volume) {
+    const src = audio.createBufferSource();
+    src.buffer = music.noise;
+    const filter = audio.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 7000;             // keep only the hiss: a "tss"
+    const gain = audio.createGain();
+    gain.gain.setValueAtTime(volume, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
+    src.connect(filter).connect(gain).connect(music.gain);
+    src.start(time);
+  }
+
+  // Pause all sound when the game is hidden (another app or tab), resume when back.
+  document.addEventListener('visibilitychange', () => {
+    if (!audio) return;
+    if (document.hidden) audio.suspend(); else audio.resume();
+  });
 
 
   // =====================================================================
   //  INPUT
   //  One "action" button: Space, Up arrow, a click, or a tap anywhere.
   //  Pressing starts a jump; holding it makes the jump higher.
+  //  Left/Right arrows (or the on-screen arrows) pick a runner.
   //  M (or the speaker button) turns sound on and off.
   // =====================================================================
   function onPress() {
@@ -479,10 +781,34 @@
     jumpHeld = false;                          // letting go makes gravity pull harder: a shorter jump
   }
 
+  // Switch to the previous (-1) or next (+1) runner. Only on the start screen.
+  function changeRunner(direction) {
+    unlockAudio();
+    if (state === STATE.GAME_OVER) { goToStartScreen(); return; }
+    if (state !== STATE.START) return;
+    runnerIndex = (runnerIndex + direction + RUNNERS.length) % RUNNERS.length;
+    saveRunner(runnerIndex);
+    heroLine = pickLine(runner().lines);
+    heroLineTime = 0.2;                        // they speak up almost straight away
+    player.squash = SQUASH_AMOUNT;             // a little hop of excitement
+    sounds.select();
+  }
+
+  function goToStartScreen() {
+    resetGame();
+    state = STATE.START;
+    heroLine = pickLine(runner().lines);
+    heroLineTime = 0;
+  }
+
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Space' || event.code === 'ArrowUp') {
       event.preventDefault();                  // stop the page from scrolling
       if (!event.repeat) onPress();            // ignore auto-repeat when a key is held
+    } else if (event.code === 'ArrowLeft' && !event.repeat) {
+      changeRunner(-1);
+    } else if (event.code === 'ArrowRight' && !event.repeat) {
+      changeRunner(1);
     } else if (event.code === 'KeyM') {
       toggleMute();
     }
@@ -495,7 +821,11 @@
   // a finger touches the screen, which feels quicker than "click" on phones.
   window.addEventListener('pointerdown', (event) => {
     event.preventDefault();
-    if (isOnMuteButton(event)) toggleMute();
+    const p = toGamePixels(event);
+    if (inside(p, MUTE_BUTTON)) toggleMute();
+    else if (state === STATE.START && inside(p, PREV_RUNNER)) changeRunner(-1);
+    else if (state === STATE.START && inside(p, NEXT_RUNNER)) changeRunner(1);
+    else if (state === STATE.GAME_OVER && gameOverTime >= RESTART_DELAY && inside(p, RUNNERS_BUTTON)) { unlockAudio(); goToStartScreen(); }
     else onPress();
   });
   window.addEventListener('pointerup', onRelease);
@@ -504,18 +834,22 @@
   window.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
 
-  // Was this tap on the speaker button? Converts screen position to game pixels.
-  function isOnMuteButton(event) {
+  // Turn a tap's position on the screen into game pixels (0-320, 0-180).
+  function toGamePixels(event) {
     const rect = canvas.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width * GAME_WIDTH;
-    const y = (event.clientY - rect.top) / rect.height * GAME_HEIGHT;
-    const pad = 4;                             // a little extra room so it's easy to hit with a thumb
-    const b = MUTE_BUTTON;
-    return x >= b.x - pad && x <= b.x + b.size + pad && y >= b.y - pad && y <= b.y + b.size + pad;
+    return {
+      x: (event.clientX - rect.left) / rect.width * GAME_WIDTH,
+      y: (event.clientY - rect.top) / rect.height * GAME_HEIGHT,
+    };
   }
 
-  // Jump now if Dex is on the ground; otherwise remember the tap for a moment
-  // ("jump buffering"), so a slightly-too-early tap still works when he lands.
+  // Is a point inside a tap area? A little extra room makes it easy to hit with a thumb.
+  function inside(p, area, pad = 4) {
+    return p.x >= area.x - pad && p.x <= area.x + area.w + pad && p.y >= area.y - pad && p.y <= area.y + area.h + pad;
+  }
+
+  // Jump now if the runner is on the ground; otherwise remember the tap for a moment
+  // ("jump buffering"), so a slightly-too-early tap still works on landing.
   function tryJump() {
     if (player.onGround) jump();
     else jumpBufferTime = JUMP_BUFFER_TIME;
@@ -532,10 +866,12 @@
 
 
   // =====================================================================
-  //  OBSTACLES
-  //  Two kinds: stone pillars (built from 8x8 bricks) and pink time
-  //  crystals. To make every gap clearable, we work out how long a full
-  //  jump stays in the air and never place obstacles closer than that.
+  //  OBSTACLES AND GEMS
+  //  Ground obstacles: stone pillars (built from 8x8 bricks) and pink time
+  //  crystals. Jump over them.
+  //  Flying obstacles: time bats, just above head height. Stay down!
+  //  To make every gap fair, we work out how long a full jump stays in the
+  //  air and never place obstacles closer together than that.
   // =====================================================================
   function jumpAirTime() {
     const timeUp = JUMP_VELOCITY / GRAVITY;
@@ -545,20 +881,42 @@
   }
 
   function spawnObstacle() {
-    let obstacle;
-    if (Math.random() < CRYSTAL_CHANCE) {
-      obstacle = { type: 'crystal', width: 10, height: randomInt(14, 22) };
+    let o;
+    const batsAllowed = currentScore() >= BAT_START_SCORE;
+    if (batsAllowed && Math.random() < BAT_CHANCE) {
+      o = { type: 'bat', width: BAT_W, height: BAT_H, top: BAT_Y };
+    } else if (Math.random() < CRYSTAL_CHANCE) {
+      const height = randomInt(14, 22);
+      o = { type: 'crystal', width: 10, height, top: GROUND_Y - height };
     } else {
-      const bricksWide = randomInt(1, 2);
-      const bricksTall = randomInt(1, 3);
-      obstacle = { type: 'pillar', width: bricksWide * 8, height: bricksTall * 8 };
+      const height = randomInt(1, 3) * 8;
+      o = { type: 'pillar', width: randomInt(1, 2) * 8, height, top: GROUND_Y - height };
     }
-    obstacle.x = GAME_WIDTH;
-    obstacles.push(obstacle);
+    o.x = GAME_WIDTH;
+    obstacles.push(o);
+
+    // Gems that go with this obstacle.
+    const middle = o.x + o.width / 2 - GEM_SIZE / 2;
+    if (o.type === 'bat' && Math.random() < GEM_UNDER_BAT) {
+      gems.push({ x: middle, y: GROUND_Y - 12 });             // grab it by staying down
+    } else if (o.type !== 'bat' && Math.random() < GEM_OVER_OBSTACLE) {
+      gems.push({ x: middle, y: o.top - 24 });                // grab it by jumping over
+    }
 
     // Random wait, but never shorter than one full jump plus the safety margin.
     const minSafeTime = jumpAirTime() * SAFE_GAP_SCALE + (16 + HERO_W) / speed;
     spawnTimer = Math.max(randomBetween(SPAWN_MIN_TIME, SPAWN_MAX_TIME), minSafeTime);
+  }
+
+  // A short row of gems on the ground, only where there's an empty stretch.
+  function trySpawnGemRow() {
+    const rowWidth = GEM_ROW_LENGTH * 12;
+    const lastObstacle = obstacles[obstacles.length - 1];
+    const clearBehind = !lastObstacle || lastObstacle.x + lastObstacle.width < GAME_WIDTH - 30;
+    const clearAhead = spawnTimer * speed > rowWidth + 30;
+    if (clearBehind && clearAhead) {
+      for (let i = 0; i < GEM_ROW_LENGTH; i++) gems.push({ x: GAME_WIDTH + i * 12, y: GROUND_Y - 12 });
+    }
   }
 
   function randomBetween(min, max) { return min + Math.random() * (max - min); }
@@ -567,8 +925,8 @@
 
   // =====================================================================
   //  PARTICLES
-  //  Tiny squares that fly out, fade and disappear: dust when Dex runs
-  //  and lands, sparks when he gets hit.
+  //  Tiny squares that fly out, fade and disappear: dust when the runner
+  //  runs and lands, sparkles for gems, sparks on a crash.
   // =====================================================================
   function spawnDust(count) {
     for (let i = 0; i < count; i++) {
@@ -586,6 +944,16 @@
       x: PLAYER_X + 3, y: GROUND_Y - 1, vx: -10, vy: randomBetween(-14, -6),
       age: 0, life: 0.3, size: 1, color: COLORS.dust, gravity: 20, scrolls: true,
     });
+  }
+
+  function spawnSparkle(x, y) {
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2;
+      particles.push({
+        x, y, vx: Math.cos(angle) * 50, vy: Math.sin(angle) * 50,
+        age: 0, life: 0.35, size: 1, color: i % 2 ? COLORS.gem : COLORS.text, gravity: 0, scrolls: false,
+      });
+    }
   }
 
   function spawnHitBurst() {
@@ -607,7 +975,7 @@
       const worldShift = p.scrolls && state === STATE.PLAYING ? speed : 0;   // dust stays put on the moving ground
       p.x += (p.vx - worldShift) * dt;
       p.y += p.vy * dt;
-      if (p.y > GROUND_Y - 1) { p.y = GROUND_Y - 1; p.vy = 0; p.vx *= 0.5; }   // settle on the ground
+      if (p.gravity > 0 && p.y > GROUND_Y - 1) { p.y = GROUND_Y - 1; p.vy = 0; p.vx *= 0.5; }   // settle on the ground
     }
     particles = particles.filter((p) => p.age < p.life);
   }
@@ -631,17 +999,17 @@
     shakeTime      = Math.max(0, shakeTime - dt);
     flashTime      = Math.max(0, flashTime - dt);
     milestoneFlash = Math.max(0, milestoneFlash - dt);
-    // Squash and stretch spring back toward 0 (Dex's normal shape).
+    // Squash and stretch spring back toward 0 (normal shape).
     player.squash += (0 - player.squash) * Math.min(1, SQUASH_RECOVER * dt);
 
     if (state === STATE.GAME_OVER) {
       gameOverTime += dt;
-      dexLineTime += dt;
+      heroLineTime += dt;
       return;
     }
     if (state !== STATE.PLAYING) {
-      dexLineTime += dt;
-      if (dexLineTime > BUBBLE_LINE_TIME) { dexLine = pickLine(DEX_LINES, dexLine); dexLineTime = 0; }
+      heroLineTime += dt;
+      if (heroLineTime > BUBBLE_LINE_TIME) { heroLine = pickLine(runner().lines, heroLine); heroLineTime = 0; }
       distance += START_SPEED * 0.5 * dt;      // gentle scrolling behind the title screen
       return;
     }
@@ -649,7 +1017,7 @@
     speed = Math.min(speed + SPEED_INCREASE * dt, MAX_SPEED);
     distance += speed * dt;
 
-    // Hero physics: gravity changes velocity, velocity changes position.
+    // Runner physics: gravity changes velocity, velocity changes position.
     // Gravity is stronger on the way down, and stronger on the way up once
     // you let go. That's what makes tap = small hop, hold = big jump.
     let gravity = GRAVITY;
@@ -672,7 +1040,7 @@
       }
     }
 
-    // A little dust behind Dex's feet while he runs.
+    // A little dust behind the runner's feet.
     if (player.onGround) {
       runDustTimer -= dt;
       if (runDustTimer <= 0) { spawnRunPuff(); runDustTimer = RUN_DUST_EVERY; }
@@ -688,24 +1056,42 @@
 
     spawnTimer -= dt;
     if (spawnTimer <= 0) spawnObstacle();
+    gemRowTimer -= dt;
+    if (gemRowTimer <= 0) { trySpawnGemRow(); gemRowTimer = GEM_ROW_EVERY; }
 
     for (const o of obstacles) o.x -= speed * dt;
     obstacles = obstacles.filter((o) => o.x + o.width > 0);
+    for (const gem of gems) gem.x -= speed * dt;
 
-    // Collision: does the hero's box overlap any obstacle's box?
+    // The runner's collision box this frame.
     const hx = PLAYER_X + HITBOX.x, hy = player.y + HITBOX.y;
+
+    // Gems: touch one to collect it.
+    for (const gem of gems) {
+      if (hx < gem.x + GEM_SIZE && hx + HITBOX.w > gem.x && hy < gem.y + GEM_SIZE && hy + HITBOX.h > gem.y) {
+        gem.collected = true;
+        gemsCollected++;
+        spawnSparkle(gem.x + GEM_SIZE / 2, gem.y + GEM_SIZE / 2);
+        sounds.gem();
+      }
+    }
+    gems = gems.filter((gem) => gem.x + GEM_SIZE > 0 && !gem.collected);
+
+    // Obstacles: do the two boxes overlap, left-right AND up-down?
     for (const o of obstacles) {
-      // crystals are pointy, so their box is a little narrower than their drawing
-      const inset = o.type === 'crystal' ? 2 : 0;
-      const ox = o.x + inset, ow = o.width - inset * 2, oy = GROUND_Y - o.height + inset;
-      if (hx < ox + ow && hx + HITBOX.w > ox && hy + HITBOX.h > oy) {
+      // crystals and bats have pointy edges, so their boxes are a little smaller than their drawings
+      const inset = o.type === 'pillar' ? 0 : 2;
+      const ox = o.x + inset, ow = o.width - inset * 2;
+      const oTop = o.top + (o.type === 'crystal' ? inset : 0);
+      const oBottom = o.top + o.height;
+      if (hx < ox + ow && hx + HITBOX.w > ox && hy < oBottom && hy + HITBOX.h > oTop) {
         endGame();
         break;
       }
     }
   }
 
-  function currentScore() { return Math.floor(distance * SCORE_PER_PIXEL); }
+  function currentScore() { return Math.floor(distance * SCORE_PER_PIXEL) + gemsCollected * GEM_POINTS; }
 
   function endGame() {
     state = STATE.GAME_OVER;
@@ -714,8 +1100,8 @@
     flashTime = FLASH_TIME;
     spawnHitBurst();
     sounds.hit();
-    dexLine = pickLine(DEX_GAME_OVER_LINES);
-    dexLineTime = 0;
+    heroLine = pickLine(runner().gameOverLines);
+    heroLineTime = 0;
     const score = currentScore();
     if (score > bestScore) {
       bestScore = score;
@@ -744,6 +1130,7 @@
     drawHills(farHills,  COLORS.farHills,  0.15);
     drawHills(nearHills, COLORS.nearHills, 0.4);
     drawGround();
+    for (const gem of gems) drawGem(gem);
     for (const o of obstacles) drawObstacle(o);
     drawParticles();
     drawHero();
@@ -828,8 +1215,12 @@
   }
 
   function drawObstacle(o) {
-    const x = Math.round(o.x), top = GROUND_Y - o.height;
-    if (o.type === 'pillar') {
+    const x = Math.round(o.x), top = o.top;
+    if (o.type === 'bat') {
+      const flap = Math.floor(clock * 8) % 2;                   // wings up, wings down
+      const bob = Math.round(Math.sin(clock * 6 + o.x * 0.05)); // a little bob as it flies
+      g.drawImage(batSprites[flap], x, top + bob);
+    } else if (o.type === 'pillar') {
       for (let by = 0; by < o.height; by += 8) {
         for (let bx = 0; bx < o.width; bx += 8) {
           g.fillStyle = COLORS.pillarDark;  g.fillRect(x + bx, top + by, 8, 8);
@@ -849,6 +1240,11 @@
     }
   }
 
+  function drawGem(gem) {
+    const bob = Math.round(Math.sin(clock * 4 + gem.x * 0.1));  // gems float up and down a little
+    g.drawImage(gemSprite, Math.round(gem.x), Math.round(gem.y) + bob);
+  }
+
   function drawParticles() {
     for (const p of particles) {
       g.globalAlpha = 1 - p.age / p.life;      // fade out as it gets older
@@ -859,14 +1255,15 @@
   }
 
   function drawHero() {
+    const sprites = runner().sprites;
     let sprite;
-    if (!player.onGround) sprite = heroSprites.jump;
+    if (!player.onGround) sprite = sprites.jump;
     else if (state === STATE.PLAYING || state === STATE.START) {
-      sprite = heroSprites.run[Math.floor(distance * RUN_ANIM_SPEED) % 2];
-    } else sprite = heroSprites.run[0];
+      sprite = sprites.run[Math.floor(distance * RUN_ANIM_SPEED) % 2];
+    } else sprite = sprites.run[0];
 
     // Squash and stretch: taller and thinner when squash > 0, shorter and wider when < 0.
-    // His feet stay planted at the same spot.
+    // Their feet stay planted at the same spot.
     const w = Math.round(HERO_W * (1 - player.squash * 0.5));
     const h = Math.round(HERO_H * (1 + player.squash));
     const x = PLAYER_X + Math.round((HERO_W - w) / 2);
@@ -875,17 +1272,19 @@
   }
 
   function drawUI() {
-    drawMuteButton();
     if (state === STATE.START) {
       dimScreen();
       drawMuteButton();
-      drawText(GAME_TITLE, GAME_WIDTH / 2, 26, 16, COLORS.accent2, 'center');
-      drawText('A TIME-BENDING RUN WITH ' + HERO_NAME, GAME_WIDTH / 2, 50, 8, COLORS.text, 'center');
-      if (blink()) drawText('PRESS SPACE OR TAP TO START', GAME_WIDTH / 2, 70, 8, COLORS.accent, 'center');
-      drawText('BEST ' + pad(bestScore), GAME_WIDTH / 2, 84, 8, COLORS.text, 'center');
-      drawText('TAP TO HOP - HOLD TO JUMP HIGH', GAME_WIDTH / 2, 162, 8, COLORS.pillarLight, 'center');
-      drawBubble(dexLine);
+      drawText(GAME_TITLE, GAME_WIDTH / 2, 22, 16, COLORS.accent2, 'center');
+      drawText(runner().tagline, GAME_WIDTH / 2, 46, 8, runner().color, 'center');
+      if (blink()) drawText('PRESS SPACE OR TAP TO START', GAME_WIDTH / 2, 66, 8, COLORS.accent, 'center');
+      drawText('BEST ' + pad(bestScore), GAME_WIDTH / 2, 80, 8, COLORS.text, 'center');
+      drawRunnerPicker();
+      drawText('TAP TO HOP - HOLD TO JUMP HIGH', GAME_WIDTH / 2 + 24, 168, 8, COLORS.pillarLight, 'center');
+      drawBubble(heroLine);
     } else if (state === STATE.PLAYING) {
+      drawMuteButton();
+      drawGemCount(24, 8);
       // The score flashes teal for a moment at each milestone.
       const flashing = milestoneFlash > 0 && Math.floor(clock * 12) % 2 === 0;
       drawText(pad(currentScore()), GAME_WIDTH - 8, 8, 8, flashing ? COLORS.accent : COLORS.text, 'right');
@@ -893,15 +1292,54 @@
     } else if (state === STATE.GAME_OVER && gameOverTime >= HIT_STOP_TIME) {
       dimScreen();
       drawMuteButton();
-      drawText('GAME OVER', GAME_WIDTH / 2, 20, 16, COLORS.accent2, 'center');
-      drawText('SCORE ' + pad(currentScore()), GAME_WIDTH / 2, 44, 8, COLORS.text, 'center');
-      drawText('BEST  ' + pad(bestScore), GAME_WIDTH / 2, 56, 8, COLORS.text, 'center');
-      if (newBest) drawText('NEW BEST!', GAME_WIDTH / 2, 70, 8, COLORS.accent, 'center');
-      if (gameOverTime >= RESTART_DELAY && blink()) {
-        drawText('PRESS SPACE OR TAP TO RESTART', GAME_WIDTH / 2, 86, 8, COLORS.accent, 'center');
+      drawText('GAME OVER', GAME_WIDTH / 2, 16, 16, COLORS.accent2, 'center');
+      drawText('SCORE ' + pad(currentScore()), GAME_WIDTH / 2, 40, 8, COLORS.text, 'center');
+      drawText('BEST  ' + pad(bestScore), GAME_WIDTH / 2, 52, 8, COLORS.text, 'center');
+      drawGemCount(GAME_WIDTH / 2 - 28, 64);
+      if (newBest) drawText('NEW BEST!', GAME_WIDTH / 2 + 70, 64, 8, COLORS.accent, 'center');
+      if (gameOverTime >= RESTART_DELAY) {
+        if (blink()) drawText('PRESS SPACE OR TAP TO RESTART', GAME_WIDTH / 2, 82, 8, COLORS.accent, 'center');
+        drawButton('CHANGE RUNNER', RUNNERS_BUTTON);
       }
-      drawBubble(dexLine);
+      drawBubble(heroLine);
     }
+  }
+
+  // The runner picker on the start screen: arrows either side, name underneath.
+  function drawRunnerPicker() {
+    const nudge = Math.floor(clock * 3) % 2;   // arrows pulse sideways to say "tap me"
+    drawArrow(PREV_RUNNER.x + 8 - nudge, 138, -1);
+    drawArrow(NEXT_RUNNER.x + 14 + nudge, 138, 1);
+    drawText(runner().name, PLAYER_X + HERO_W / 2, 153, 8, runner().color, 'center');
+    // Little dots show how many runners there are and which one is picked.
+    RUNNERS.forEach((r, i) => {
+      g.fillStyle = i === runnerIndex ? r.color : COLORS.pillarDark;
+      g.fillRect(PLAYER_X + HERO_W / 2 - 7 + i * 6, 164, 3, 3);
+    });
+  }
+
+  // A pixel triangle pointing left (direction -1) or right (+1), with its tip at x.
+  // Each column is 2 pixels taller than the one before it.
+  function drawArrow(x, y, direction) {
+    for (const [color, offset] of [[COLORS.textShadow, 1], [COLORS.text, 0]]) {   // shadow first, then the arrow
+      g.fillStyle = color;
+      for (let i = 0; i < 5; i++) g.fillRect(x - direction * i + offset, y - i + offset, 1, i * 2 + 1);
+    }
+  }
+
+  function drawButton(label, area) {
+    g.fillStyle = COLORS.textShadow;
+    g.fillRect(area.x - 1, area.y - 1, area.w + 2, area.h + 2);
+    g.fillStyle = COLORS.pillarDark;
+    g.fillRect(area.x, area.y, area.w, area.h);
+    g.fillStyle = COLORS.pillarLight;
+    g.fillRect(area.x, area.y, area.w, 1);
+    drawText(label, area.x + area.w / 2, area.y + 4, 8, COLORS.text, 'center');
+  }
+
+  function drawGemCount(x, y) {
+    g.drawImage(gemSprite, Math.round(x), y);
+    drawText('x' + String(gemsCollected).padStart(3, '0'), x + 10, y, 8, COLORS.gem, 'left');
   }
 
   // A tiny pixel speaker in the corner. Tap it (or press M) to mute.
@@ -921,10 +1359,10 @@
     }
   }
 
-  // Dex's speech bubble: a cream pixel box with a little tail pointing at him.
+  // The runner's speech bubble: a cream pixel box with a little tail pointing at them.
   // It pops in shortly after each new line and gently bobs up and down.
   function drawBubble(text) {
-    if (dexLineTime < 0.3) return;                         // short pause before he talks
+    if (heroLineTime < 0.3) return;                        // short pause before they talk
     g.font = `8px ${FONT}`;
     const lines = wrapText(text, 200);
     const lineH = 11, padX = 6, padY = 5;
@@ -938,7 +1376,7 @@
     g.fillRect(x - 1, y - 1, Math.ceil(w) + 2, h + 2);
     g.fillStyle = COLORS.text;                             // bubble body
     g.fillRect(x, y, Math.ceil(w), h);
-    for (let i = 0; i < 4; i++) {                          // tail, stepping down toward Dex's head
+    for (let i = 0; i < 4; i++) {                          // tail, stepping down toward the runner's head
       g.fillStyle = COLORS.textShadow; g.fillRect(x + 2 - i - 1, y + h + i, 5 - i + 1, 1);
       g.fillStyle = COLORS.text;       g.fillRect(x + 2 - i,     y + h + i, 4 - i,     1);
     }
