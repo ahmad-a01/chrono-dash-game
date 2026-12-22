@@ -97,6 +97,17 @@
   const SAFE_GAP_SCALE = 1.15;  // safety margin on the minimum gap (1 = just barely clearable)
   const CRYSTAL_CHANCE = 0.4;   // share of ground obstacles that are crystals (the rest are stone pillars)
 
+  // --- Getting harder over time ---
+  // "Difficulty" goes from 0 at the start to 1 at RAMP_SCORE points, and
+  // everything below scales with it. Gaps never get shorter than one full
+  // jump, so it gets tough but never impossible.
+  const RAMP_SCORE        = 1500;  // score where the game reaches full difficulty
+  const GAP_SHRINK        = 0.45;  // at full difficulty, waits between obstacles are 45% shorter
+  const TALL_PILLAR_SCORE = 300;   // 4-brick pillars appear: you have to hold the jump to clear them
+  const CLUSTER_SCORE     = 500;   // two ground obstacles close together: one long jump clears both
+  const CLUSTER_CHANCE    = 0.4;   // how often those pairs appear at full difficulty
+  const BAT_PAIR_SCORE    = 800;   // bats start flying in pairs
+
   // --- Flying obstacles (time bats): stay on the ground and let them pass over you ---
   const BAT_START_SCORE = 150;  // bats only show up once you reach this score
   const BAT_CHANCE      = 0.3;  // once they've started, share of obstacles that are bats
@@ -108,6 +119,10 @@
   const GEM_UNDER_BAT         = 0.5;   // chance a gem sits under a bat (stay down to grab it)
   const GEM_ROW_EVERY         = 2.5;   // seconds between little rows of gems on the ground
   const GEM_ROW_LENGTH        = 3;     // gems in a row
+  const RARE_GEM_POINTS       = 25;    // pink rare gems, placed where they're hard to reach
+  const GEM_ARC_SCORE         = 400;   // from here, gems can follow the arc of a jump
+  const HIGH_GEM_SCORE        = 600;   // from here, rare gems float high: only a full, held jump reaches them
+  const FLOATING_ROW_SCORE    = 700;   // from here, some gem rows float at hop height instead of on the ground
 
   // --- Score ---
   const SCORE_PER_PIXEL = 0.25; // 4 pixels travelled = 1 point
@@ -126,7 +141,6 @@
   // --- Sound & music ---
   const SOUND_VOLUME     = 0.15;  // sound effects. 0 = silent, 1 = loud
   const MUSIC_VOLUME     = 0.07;  // background music
-  const MUSIC_BPM        = 96;    // music tempo (beats per minute)
   const MUSIC_LEAD_SPEED = 180;   // the melody joins in once the world is this fast
 
   // --- Small quality-of-life ---
@@ -147,8 +161,8 @@
   const NEXT_RUNNER   = { x: 56,  y: 112, w: 26,  h: 46 };   // right arrow beside the runner
   const RUNNERS_BUTTON = { x: 104, y: 157, w: 112, h: 15 };  // "CHANGE RUNNER" on the game over screen
 
-  // --- Colors (purple retro palette) ---
-  const COLORS = {
+  // --- Colors (purple retro palette: the first world) ---
+  const BASE_COLORS = {
     skyTop:      '#1b0b3a',
     skyMid:      '#2e1260',
     skyLow:      '#4a1a7a',
@@ -175,6 +189,54 @@
     accent:      '#3df2d8',
     accent2:     '#ff5cb8',
   };
+  const COLORS = { ...BASE_COLORS };   // the colors in use right now. They change with each world.
+
+  // =====================================================================
+  //  WORLDS
+  //  Every so often the world changes: new colors, new hills, new weather,
+  //  and a new key and tempo for the music. Each world only lists the
+  //  colors it changes; everything else comes from the first world.
+  //  hills: [width of each step, lowest, highest, how bumpy]
+  //  music: bpm = tempo, transpose = how many notes higher, arp = order the chord notes play in
+  // =====================================================================
+  const WORLDS = [
+    {
+      name: 'TWILIGHT RUINS', score: 0, weather: null,
+      hills: { far: [8, 26, 46, 12], near: [4, 10, 24, 12] },
+      music: { bpm: 96, transpose: 0, arp: [0, 1, 2, 1] },
+      colors: {},
+    },
+    {
+      name: 'EMBER CANYON', score: 1200, weather: 'embers',
+      hills: { far: [16, 18, 56, 30], near: [8, 8, 22, 14] },        // wide, flat-topped mesas
+      music: { bpm: 108, transpose: 5, arp: [0, 2, 1, 2] },
+      colors: {
+        skyTop: '#2a0b2e', skyMid: '#5a1638', skyLow: '#a3323a', skyHorizon: '#e0663a',
+        star: '#ffd9a0', moon: '#ffd36b', moonShade: '#ff9a3d',
+        farHills: '#6e1f3a', nearHills: '#3e1230',
+        groundTop: '#ffb347', groundTopDk: '#c8702a', ground: '#8a3b24', groundDark: '#5e2418',
+        pillar: '#c8743a', pillarLight: '#f0a65e', pillarDark: '#7a3a1e',
+        crystal: '#ff4a2a', crystalLight: '#ffd06b', crystalDark: '#9a1f12',
+        dust: '#f0a65e',
+      },
+    },
+    {
+      name: 'FROST PEAKS', score: 2600, weather: 'snow',
+      hills: { far: [4, 20, 64, 20], near: [3, 8, 26, 14] },         // tall, jagged mountains
+      music: { bpm: 120, transpose: 7, arp: [0, 1, 2, 0] },
+      colors: {
+        skyTop: '#0b1a3a', skyMid: '#163a6a', skyLow: '#2f6a9a', skyHorizon: '#7fb8d8',
+        star: '#ffffff', moon: '#e8f6ff', moonShade: '#9cc9e8',
+        farHills: '#3d6a9a', nearHills: '#1f3f6a',
+        groundTop: '#ffffff', groundTopDk: '#bfe3f5', ground: '#5d8fc0', groundDark: '#3d6a9a',
+        pillar: '#9fd4f0', pillarLight: '#e6f7ff', pillarDark: '#4f86b0',
+        crystal: '#c8f1ff', crystalLight: '#ffffff', crystalDark: '#5fa8d8',
+        dust: '#e6f7ff',
+      },
+    },
+  ];
+  const WORLD_BANNER_TIME = 2.5;   // seconds the new world's name stays on screen
+
   const FONT = '"Press Start 2P", monospace';
   const BEST_SCORE_KEY = 'chronoDash.bestScore';   // names used to save things in the browser
   const MUTED_KEY      = 'chronoDash.muted';
@@ -439,6 +501,7 @@
   }
   const batSprites = [makeSprite(BAT_WINGS_UP, BAT_PALETTE), makeSprite(BAT_WINGS_DOWN, BAT_PALETTE)];
   const gemSprite = makeSprite(GEM_ART, GEM_PALETTE);
+  const rareGemSprite = makeSprite(GEM_ART, { k: '#140a26', c: '#ff5cb8', w: '#ffffff', d: '#a8216e' });
 
   // Background stars and hills are made once with random positions.
   const stars = Array.from({ length: 40 }, () => ({
@@ -446,15 +509,17 @@
     y: Math.random() * (GROUND_Y - 60),
     twinkle: Math.random() * Math.PI * 2,
   }));
-  const farHills  = makeHillLine(8, 26, 46);
-  const nearHills = makeHillLine(4, 10, 24);
+  for (const w of WORLDS) {
+    w.farHills  = makeHillLine(...w.hills.far);
+    w.nearHills = makeHillLine(...w.hills.near);
+  }
 
   // A row of blocky hill heights that repeats seamlessly.
-  function makeHillLine(stepWidth, minH, maxH) {
+  function makeHillLine(stepWidth, minH, maxH, bumpiness) {
     const heights = [];
     let h = (minH + maxH) / 2;
     for (let i = 0; i < GAME_WIDTH / stepWidth; i++) {
-      h = Math.max(minH, Math.min(maxH, h + (Math.random() - 0.5) * 12));
+      h = Math.max(minH, Math.min(maxH, h + (Math.random() - 0.5) * bumpiness));
       heights.push(Math.round(h));
     }
     return { stepWidth, heights };
@@ -473,6 +538,10 @@
   let speed;               // current world speed
   let distance = 0;        // total pixels travelled this run (also drives scrolling)
   let gemsCollected = 0;   // gems picked up this run
+  let gemPoints = 0;       // bonus points from gems this run
+  let worldIndex = 0;      // which world we're in (0 = Twilight Ruins)
+  let worldBannerTime = 0; // counts down while the new world's name is shown
+  let weatherTimer = 0;    // counts down to the next snowflake or ember
   let spawnTimer;          // seconds until the next obstacle
   let gemRowTimer;         // seconds until the next row of ground gems
   let gameOverTime;        // seconds on the game over screen
@@ -493,6 +562,13 @@
   let heroLineTime = 0;                      // seconds since they started saying it
 
   function runner() { return RUNNERS[runnerIndex]; }
+  function world()  { return WORLDS[worldIndex]; }
+
+  // Switch worlds: reset to the base colors, then apply this world's changes.
+  function setWorld(index) {
+    worldIndex = index;
+    Object.assign(COLORS, BASE_COLORS, WORLDS[index].colors);
+  }
 
   function pickLine(list, previous) {
     let line;
@@ -509,6 +585,9 @@
     speed = START_SPEED;
     distance = 0;
     gemsCollected = 0;
+    gemPoints = 0;
+    setWorld(0);
+    worldBannerTime = 0;
     spawnTimer = 1.0;      // short pause before the first obstacle
     gemRowTimer = 1.6;
     gameOverTime = 0;
@@ -632,6 +711,8 @@
     milestone: () => { tone(660, 660, 0.08, 'square', 0.4); tone(990, 990, 0.14, 'square', 0.4, 0.08); },
     hit:       () => { tone(440, 50, 0.45, 'sawtooth', 0.7); tone(110, 40, 0.3, 'square', 0.6); },
     select:    () => tone(520, 780, 0.07, 'square', 0.4),
+    rareGem:   () => { tone(1320, 1320, 0.05, 'square', 0.35); tone(1760, 1760, 0.05, 'square', 0.35, 0.05); tone(2640, 2640, 0.12, 'square', 0.3, 0.1); },
+    newWorld:  () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.14, 'square', 0.4, i * 0.1)); },
   };
 
   function toggleMute() {
@@ -652,6 +733,9 @@
   //  The chords go A minor, F, D minor, E: that last E chord pulls back
   //  toward A minor, which gives it a tense, "keep going" feeling.
   //
+  //  Each world plays the same tune in a new key and at a new tempo
+  //  (see "music" in WORLDS), so it feels familiar but fresh.
+  //
   //  Layers build up as you play:
   //    always:          bass + soft arpeggio (the chord, one note at a time)
   //    while running:   hi-hat ticks
@@ -665,7 +749,6 @@
     { bass: 40, notes: [52, 56, 59] },   // E major (the tense one)
   ];
   const MUSIC_BASS_PATTERN = [0, null, 0, null, 12, null, 0, null, 0, null, 0, null, 12, null, 7, null];
-  const MUSIC_ARP_PATTERN  = [0, 1, 2, 1];
   // Melody: one list per bar of [step, note, length in steps].
   const MUSIC_MELODY = [
     [[0, 76, 6], [6, 74, 2], [8, 72, 4], [12, 71, 4]],
@@ -695,7 +778,7 @@
   // little ahead keeps the beat steady even if the game stutters.
   function scheduleMusic() {
     if (!audio || audio.state !== 'running') return;
-    const stepTime = 60 / MUSIC_BPM / 4;
+    const stepTime = 60 / world().music.bpm / 4;
     if (music.nextTime < audio.currentTime - 0.2) music.nextTime = audio.currentTime;   // catch up after a pause
     while (music.nextTime < audio.currentTime + 0.12) {
       playMusicStep(music.step, music.nextTime, stepTime);
@@ -707,18 +790,19 @@
   function playMusicStep(step, time, stepTime) {
     const bar = Math.floor(step / 16), beat = step % 16;
     const chord = MUSIC_CHORDS[bar];
+    const { transpose, arp: arpPattern } = world().music;
 
     const bass = MUSIC_BASS_PATTERN[beat];
-    if (bass !== null) musicNote(chord.bass + bass, time, stepTime * 1.8, 'triangle', 1.0);
+    if (bass !== null) musicNote(chord.bass + bass + transpose, time, stepTime * 1.8, 'triangle', 1.0);
 
-    const arp = chord.notes[MUSIC_ARP_PATTERN[beat % 4]] + 12;
+    const arp = chord.notes[arpPattern[beat % 4]] + 12 + transpose;
     musicNote(arp, time, stepTime * 0.9, 'square', 0.22);
 
     if (state === STATE.PLAYING && beat % 2 === 1) musicHat(time, beat % 4 === 3 ? 0.5 : 0.25);
 
     if (state === STATE.PLAYING && speed >= MUSIC_LEAD_SPEED) {
       for (const [s, note, len] of MUSIC_MELODY[bar]) {
-        if (s === beat) musicNote(note, time, stepTime * len * 0.95, 'square', 0.35);
+        if (s === beat) musicNote(note + transpose, time, stepTime * len * 0.95, 'square', 0.35);
       }
     }
   }
@@ -880,32 +964,79 @@
     return timeUp + timeDown;
   }
 
+  // 0 at the start, rising to 1 at RAMP_SCORE.
+  function difficulty() { return Math.min(1, currentScore() / RAMP_SCORE); }
+
+  function makeBat(x) {
+    return { type: 'bat', x, width: BAT_W, height: BAT_H, top: BAT_Y };
+  }
+
+  function makeGroundObstacle(x, maxHeight) {
+    if (Math.random() < CRYSTAL_CHANCE) {
+      const height = Math.min(randomInt(14, 22), maxHeight);
+      return { type: 'crystal', x, width: 10, height, top: GROUND_Y - height };
+    }
+    const height = Math.min(randomInt(1, maxHeight / 8) * 8, maxHeight);
+    return { type: 'pillar', x, width: randomInt(1, 2) * 8, height, top: GROUND_Y - height };
+  }
+
+  // Each spawn is a "wave": usually one obstacle, but later on sometimes two.
   function spawnObstacle() {
-    let o;
-    const batsAllowed = currentScore() >= BAT_START_SCORE;
-    if (batsAllowed && Math.random() < BAT_CHANCE) {
-      o = { type: 'bat', width: BAT_W, height: BAT_H, top: BAT_Y };
-    } else if (Math.random() < CRYSTAL_CHANCE) {
-      const height = randomInt(14, 22);
-      o = { type: 'crystal', width: 10, height, top: GROUND_Y - height };
+    const score = currentScore();
+    const d = difficulty();
+    const wave = [];
+    if (score >= BAT_START_SCORE && Math.random() < BAT_CHANCE) {
+      wave.push(makeBat(GAME_WIDTH));
+      if (score >= BAT_PAIR_SCORE && Math.random() < 0.4) {
+        wave.push(makeBat(GAME_WIDTH + BAT_W + randomInt(10, 30)));          // a second bat right behind
+      }
     } else {
-      const height = randomInt(1, 3) * 8;
-      o = { type: 'pillar', width: randomInt(1, 2) * 8, height, top: GROUND_Y - height };
+      const tallest = score >= TALL_PILLAR_SCORE ? 32 : 24;
+      const first = makeGroundObstacle(GAME_WIDTH, tallest);
+      wave.push(first);
+      if (score >= CLUSTER_SCORE && Math.random() < CLUSTER_CHANCE * d) {
+        // Two obstacles close together. Both are kept to 24 high so one long jump clears them.
+        first.height = Math.min(first.height, 24);
+        first.top = GROUND_Y - first.height;
+        wave.push(makeGroundObstacle(GAME_WIDTH + first.width + randomInt(14, 28), 24));
+      }
     }
-    o.x = GAME_WIDTH;
-    obstacles.push(o);
+    obstacles.push(...wave);
+    placeGemsFor(wave, score, d);
 
-    // Gems that go with this obstacle.
-    const middle = o.x + o.width / 2 - GEM_SIZE / 2;
-    if (o.type === 'bat' && Math.random() < GEM_UNDER_BAT) {
-      gems.push({ x: middle, y: GROUND_Y - 12 });             // grab it by staying down
-    } else if (o.type !== 'bat' && Math.random() < GEM_OVER_OBSTACLE) {
-      gems.push({ x: middle, y: o.top - 24 });                // grab it by jumping over
+    // Random wait, shorter as difficulty rises, but never shorter than one
+    // full jump (plus a safety margin) after the end of this wave.
+    const last = wave[wave.length - 1];
+    const waveLength = (last.x + last.width - GAME_WIDTH) / speed;
+    const minSafeTime = jumpAirTime() * SAFE_GAP_SCALE + (16 + HERO_W) / speed + waveLength;
+    const wait = randomBetween(SPAWN_MIN_TIME, SPAWN_MAX_TIME) * (1 - GAP_SHRINK * d);
+    spawnTimer = Math.max(wait, minSafeTime);
+  }
+
+  // Gems that go with a wave. The higher the difficulty, the more often
+  // they show up in tricky places.
+  function placeGemsFor(wave, score, d) {
+    const first = wave[0], last = wave[wave.length - 1];
+    const middle = (first.x + last.x + last.width) / 2 - GEM_SIZE / 2;
+
+    if (first.type === 'bat') {
+      if (Math.random() < GEM_UNDER_BAT) {
+        for (const bat of wave) gems.push({ x: bat.x + bat.width / 2 - GEM_SIZE / 2, y: GROUND_Y - 12 });  // stay down to grab
+      }
+      return;
     }
 
-    // Random wait, but never shorter than one full jump plus the safety margin.
-    const minSafeTime = jumpAirTime() * SAFE_GAP_SCALE + (16 + HERO_W) / speed;
-    spawnTimer = Math.max(randomBetween(SPAWN_MIN_TIME, SPAWN_MAX_TIME), minSafeTime);
+    const top = Math.min(...wave.map((o) => o.top));
+    if (score >= HIGH_GEM_SCORE && Math.random() < 0.12 + 0.25 * d) {
+      // A rare gem high up, just past the obstacle, where a full held jump peaks.
+      gems.push({ x: last.x + last.width + speed * 0.22, y: GROUND_Y - 78, rare: true });
+    } else if (score >= GEM_ARC_SCORE && Math.random() < 0.2 + 0.3 * d) {
+      // Three gems following the curve of a jump.
+      const arcMiddle = middle + speed * 0.08;
+      for (let i = -1; i <= 1; i++) gems.push({ x: arcMiddle + i * 14, y: top - 22 + Math.abs(i) * 8 });
+    } else if (Math.random() < GEM_OVER_OBSTACLE) {
+      gems.push({ x: middle, y: top - 24 });                                  // jump over to grab
+    }
   }
 
   // A short row of gems on the ground, only where there's an empty stretch.
@@ -915,7 +1046,10 @@
     const clearBehind = !lastObstacle || lastObstacle.x + lastObstacle.width < GAME_WIDTH - 30;
     const clearAhead = spawnTimer * speed > rowWidth + 30;
     if (clearBehind && clearAhead) {
-      for (let i = 0; i < GEM_ROW_LENGTH; i++) gems.push({ x: GAME_WIDTH + i * 12, y: GROUND_Y - 12 });
+      // Later on, some rows float at hop height: you have to hop through them.
+      const floating = currentScore() >= FLOATING_ROW_SCORE && Math.random() < 0.5;
+      const y = floating ? GROUND_Y - 40 : GROUND_Y - 12;
+      for (let i = 0; i < GEM_ROW_LENGTH; i++) gems.push({ x: GAME_WIDTH + i * 12, y });
     }
   }
 
@@ -946,12 +1080,12 @@
     });
   }
 
-  function spawnSparkle(x, y) {
-    for (let i = 0; i < 8; i++) {
+  function spawnSparkle(x, y, rare) {
+    for (let i = 0; i < (rare ? 14 : 8); i++) {
       const angle = (i / 8) * Math.PI * 2;
       particles.push({
         x, y, vx: Math.cos(angle) * 50, vy: Math.sin(angle) * 50,
-        age: 0, life: 0.35, size: 1, color: i % 2 ? COLORS.gem : COLORS.text, gravity: 0, scrolls: false,
+        age: 0, life: 0.35, size: 1, color: i % 2 ? (rare ? COLORS.accent2 : COLORS.gem) : COLORS.text, gravity: 0, scrolls: false,
       });
     }
   }
@@ -964,6 +1098,28 @@
         vx: randomBetween(-110, 110), vy: randomBetween(-150, -30),
         age: 0, life: randomBetween(0.6, 0.9), size: randomInt(1, 2),
         color: colors[i % colors.length], gravity: 400, scrolls: false,
+      });
+    }
+  }
+
+  // Weather: embers rising in Ember Canyon, snow falling in Frost Peaks.
+  function updateWeather(dt) {
+    const weather = world().weather;
+    if (!weather) return;
+    weatherTimer -= dt;
+    if (weatherTimer > 0) return;
+    weatherTimer = 0.05;
+    if (weather === 'embers') {
+      particles.push({
+        x: randomBetween(0, GAME_WIDTH + 40), y: GROUND_Y - 2, vx: -speed * 0.3, vy: randomBetween(-45, -15),
+        age: 0, life: randomBetween(1.2, 2.4), size: randomInt(1, 2),
+        color: Math.random() < 0.5 ? '#ffb347' : '#ff5a2a', gravity: 0, scrolls: false,
+      });
+    } else if (weather === 'snow') {
+      const fall = randomBetween(25, 45);
+      particles.push({
+        x: randomBetween(0, GAME_WIDTH + 80), y: -2, vx: -speed * 0.25 - 10, vy: fall,
+        age: 0, life: GROUND_Y / fall, size: randomInt(1, 2), color: '#ffffff', gravity: 0, scrolls: false, fade: false,
       });
     }
   }
@@ -1054,10 +1210,21 @@
       sounds.milestone();
     }
 
+    // On to the next world once the score is high enough.
+    const nextWorld = WORLDS[worldIndex + 1];
+    if (nextWorld && currentScore() >= nextWorld.score) {
+      setWorld(worldIndex + 1);
+      worldBannerTime = WORLD_BANNER_TIME;
+      flashTime = FLASH_TIME * 2;
+      sounds.newWorld();
+    }
+    worldBannerTime = Math.max(0, worldBannerTime - dt);
+    updateWeather(dt);
+
     spawnTimer -= dt;
     if (spawnTimer <= 0) spawnObstacle();
     gemRowTimer -= dt;
-    if (gemRowTimer <= 0) { trySpawnGemRow(); gemRowTimer = GEM_ROW_EVERY; }
+    if (gemRowTimer <= 0) { trySpawnGemRow(); gemRowTimer = GEM_ROW_EVERY * (1 - 0.4 * difficulty()); }
 
     for (const o of obstacles) o.x -= speed * dt;
     obstacles = obstacles.filter((o) => o.x + o.width > 0);
@@ -1071,8 +1238,9 @@
       if (hx < gem.x + GEM_SIZE && hx + HITBOX.w > gem.x && hy < gem.y + GEM_SIZE && hy + HITBOX.h > gem.y) {
         gem.collected = true;
         gemsCollected++;
-        spawnSparkle(gem.x + GEM_SIZE / 2, gem.y + GEM_SIZE / 2);
-        sounds.gem();
+        gemPoints += gem.rare ? RARE_GEM_POINTS : GEM_POINTS;
+        spawnSparkle(gem.x + GEM_SIZE / 2, gem.y + GEM_SIZE / 2, gem.rare);
+        if (gem.rare) sounds.rareGem(); else sounds.gem();
       }
     }
     gems = gems.filter((gem) => gem.x + GEM_SIZE > 0 && !gem.collected);
@@ -1091,7 +1259,7 @@
     }
   }
 
-  function currentScore() { return Math.floor(distance * SCORE_PER_PIXEL) + gemsCollected * GEM_POINTS; }
+  function currentScore() { return Math.floor(distance * SCORE_PER_PIXEL) + gemPoints; }
 
   function endGame() {
     state = STATE.GAME_OVER;
@@ -1127,8 +1295,8 @@
       g.translate(randomInt(-s, s), randomInt(-s, s));
     }
     drawSky();
-    drawHills(farHills,  COLORS.farHills,  0.15);
-    drawHills(nearHills, COLORS.nearHills, 0.4);
+    drawHills(world().farHills,  COLORS.farHills,  0.15);
+    drawHills(world().nearHills, COLORS.nearHills, 0.4);
     drawGround();
     for (const gem of gems) drawGem(gem);
     for (const o of obstacles) drawObstacle(o);
@@ -1137,7 +1305,7 @@
     g.restore();
 
     if (flashTime > 0) {                       // white flash on impact
-      g.globalAlpha = (flashTime / FLASH_TIME) * 0.6;
+      g.globalAlpha = Math.min(0.8, (flashTime / FLASH_TIME) * 0.6);
       g.fillStyle = '#ffffff';
       g.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
       g.globalAlpha = 1;
@@ -1242,12 +1410,12 @@
 
   function drawGem(gem) {
     const bob = Math.round(Math.sin(clock * 4 + gem.x * 0.1));  // gems float up and down a little
-    g.drawImage(gemSprite, Math.round(gem.x), Math.round(gem.y) + bob);
+    g.drawImage(gem.rare ? rareGemSprite : gemSprite, Math.round(gem.x), Math.round(gem.y) + bob);
   }
 
   function drawParticles() {
     for (const p of particles) {
-      g.globalAlpha = 1 - p.age / p.life;      // fade out as it gets older
+      g.globalAlpha = p.fade === false ? 1 : 1 - p.age / p.life;   // most particles fade out as they age
       g.fillStyle = p.color;
       g.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
     }
@@ -1289,6 +1457,10 @@
       const flashing = milestoneFlash > 0 && Math.floor(clock * 12) % 2 === 0;
       drawText(pad(currentScore()), GAME_WIDTH - 8, 8, 8, flashing ? COLORS.accent : COLORS.text, 'right');
       drawText('HI ' + pad(bestScore), GAME_WIDTH - 8, 20, 8, COLORS.pillarLight, 'right');
+      if (worldBannerTime > 0) {                // the new world's name, when you arrive
+        drawText('WORLD ' + (worldIndex + 1), GAME_WIDTH / 2, 44, 8, COLORS.text, 'center');
+        drawText(world().name, GAME_WIDTH / 2, 56, 16, COLORS.accent2, 'center');
+      }
     } else if (state === STATE.GAME_OVER && gameOverTime >= HIT_STOP_TIME) {
       dimScreen();
       drawMuteButton();
@@ -1297,8 +1469,9 @@
       drawText('BEST  ' + pad(bestScore), GAME_WIDTH / 2, 52, 8, COLORS.text, 'center');
       drawGemCount(GAME_WIDTH / 2 - 28, 64);
       if (newBest) drawText('NEW BEST!', GAME_WIDTH / 2 + 70, 64, 8, COLORS.accent, 'center');
+      if (worldIndex > 0) drawText('REACHED ' + world().name, GAME_WIDTH / 2, 76, 8, COLORS.pillarLight, 'center');
       if (gameOverTime >= RESTART_DELAY) {
-        if (blink()) drawText('PRESS SPACE OR TAP TO RESTART', GAME_WIDTH / 2, 82, 8, COLORS.accent, 'center');
+        if (blink()) drawText('PRESS SPACE OR TAP TO RESTART', GAME_WIDTH / 2, 88, 8, COLORS.accent, 'center');
         drawButton('CHANGE RUNNER', RUNNERS_BUTTON);
       }
       drawBubble(heroLine);

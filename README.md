@@ -3,7 +3,7 @@ An endless running game with a retro theme.
 
 ![Start screen](docs/images/preview-start-screen.png)
 
-Pick a runner (calm **Dex**, bubbly **Liz** or fierce, odd **Sven**) and dash through a purple pixel-art night world. Jump the stone pillars and time crystals, stay low under the time bats, and grab gems for bonus points. It's made for phones first and works on desktop too.
+Pick a runner (calm **Dex**, bubbly **Liz** or fierce, odd **Sven**) and dash through a purple pixel-art night world. Jump the stone pillars and time crystals, stay low under the time bats, and grab gems for bonus points. The longer you last, the harder it gets, and the world changes from Twilight Ruins to Ember Canyon to Frost Peaks. It's made for phones first and works on desktop too.
 
 ## Play
 Open `index.html` in any browser. You don't need to install or build anything.
@@ -21,7 +21,9 @@ Everything you'd want to tune is a named constant at the top of the `<script>` i
 | `GRAVITY` / `JUMP_VELOCITY` | How heavy Dex feels and how high he jumps |
 | `FALL_GRAVITY` / `SHORT_HOP_GRAVITY` | How snappy the fall is, and how small a quick tap's hop is |
 | `SQUASH_AMOUNT`, `SHAKE_STRENGTH`, `HIT_STOP_TIME`... | The "juice": squash and stretch, screen shake, the freeze on impact |
-| `SOUND_VOLUME` / `MUSIC_VOLUME` / `MUSIC_BPM` | Sound effect and music loudness, and the music's tempo |
+| `SOUND_VOLUME` / `MUSIC_VOLUME` | Sound effect and music loudness |
+| `RAMP_SCORE` / `GAP_SHRINK` / `CLUSTER_CHANCE`... | How quickly it gets harder, and how much closer obstacles get |
+| `WORLDS` | Each world's colors, hills, weather, music key and tempo, and the score it starts at |
 | `BAT_START_SCORE` / `BAT_CHANCE` | When bats start showing up, and how often |
 | `GEM_POINTS`, `GEM_ROW_EVERY`... | What gems are worth and how often they appear |
 | `START_SPEED` / `SPEED_INCREASE` / `MAX_SPEED` | How fast the world scrolls and how quickly it speeds up |
