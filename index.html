@@ -153,12 +153,13 @@
   const GROUND_Y     = 148;     // where the ground surface is, from the top
   const PLAYER_X     = 40;      // how far from the left edge the runner stands
   const GAME_TITLE   = 'CHRONO DASH';
+  const WELCOME_LINE = 'OUTRUN TIME ITSELF';   // under the title on the welcome screen
   const CARD_PICK_TIME = 0.6;   // seconds a chosen card celebrates before the start screen opens
   const BUBBLE_LINE_TIME = 5;   // seconds before the runner says something new on the start screen
 
   // Tap areas, in game pixels: { x, y, w, h }
   const MUTE_BUTTON   = { x: 6,   y: 6,   w: 12,  h: 12 };   // speaker, top left
-  const BACK_TO_CARDS = { x: 250, y: 6,   w: 64,  h: 13 };   // "RUNNERS" on the start screen, top right
+  const BACK_TO_CARDS = { x: 202, y: 6,   w: 112, h: 13 };   // "SWITCH RUNNER" on the start screen, top right
 
   // --- "Choose your runner" cards ---
   const CARD_W      = 92;      // size of each card
@@ -166,7 +167,7 @@
   const CARD_TOP    = 30;      // how far down the cards start
   const CARD_GAP    = 10;      // space between cards
   const CARD_SCALE  = 3;       // runners are drawn 3x bigger on their cards
-  const RUNNERS_BUTTON = { x: 104, y: 157, w: 112, h: 15 };  // "CHANGE RUNNER" on the game over screen
+  const RUNNERS_BUTTON = { x: 104, y: 157, w: 112, h: 15 };  // "SWITCH RUNNER" on the game over screen
 
   // --- Colors (purple retro palette: the first world) ---
   const BASE_COLORS = {
@@ -536,11 +537,13 @@
     return { stepWidth, heights };
   }
 
-  // The game can be on one of four screens. It opens on SELECT (the cards).
-  const STATE = { SELECT: 'select', START: 'start', PLAYING: 'playing', GAME_OVER: 'gameOver' };
+  // The game can be on one of five screens. The very first visit goes
+  // WELCOME (the title), SELECT (the cards), then START. After that, the
+  // game opens on START with the saved runner.
+  const STATE = { WELCOME: 'welcome', SELECT: 'select', START: 'start', PLAYING: 'playing', GAME_OVER: 'gameOver' };
 
   // Everything that changes while you play.
-  let state = STATE.SELECT;
+  let state = hasChosenRunner() ? STATE.START : STATE.WELCOME;
   let cardPickTime = 0;    // counts down after a card is tapped, while it does a little celebration
   let runnerIndex = loadRunner();   // which runner is picked (0 = Dex, 1 = Liz, 2 = Sven)
   let player;              // { y, velocityY, onGround, squash }
@@ -650,6 +653,11 @@
     } catch (e) {
       return 0;
     }
+  }
+
+  // Has this player ever picked a card? If nothing is saved yet, it's their first visit.
+  function hasChosenRunner() {
+    try { return localStorage.getItem(RUNNER_KEY) !== null; } catch (e) { return false; }
   }
 
   function saveRunner(value) {
@@ -862,7 +870,10 @@
   function onPress() {
     jumpHeld = true;
     unlockAudio();
-    if (state === STATE.SELECT) {
+    if (state === STATE.WELCOME) {
+      sounds.select();
+      goToCards();
+    } else if (state === STATE.SELECT) {
       chooseRunner(runnerIndex);               // Space/Enter picks the highlighted card
     } else if (state === STATE.START) {
       resetGame();
@@ -1213,6 +1224,10 @@
       }
       return;
     }
+    if (state === STATE.WELCOME) {
+      distance += START_SPEED * 0.5 * dt;      // the world drifts by behind the title
+      return;
+    }
     if (state !== STATE.PLAYING) {
       heroLineTime += dt;
       if (heroLineTime > BUBBLE_LINE_TIME) { heroLine = pickLine(runner().lines, heroLine); heroLineTime = 0; }
@@ -1351,7 +1366,8 @@
     for (const gem of gems) drawGem(gem);
     for (const o of obstacles) drawObstacle(o);
     drawParticles();
-    if (state !== STATE.SELECT) drawHero();   // on the cards screen, the runners are on the cards instead
+    if (state === STATE.WELCOME) drawWelcomeRunners();
+    else if (state !== STATE.SELECT) drawHero();   // on the cards screen, the runners are on the cards instead
     g.restore();
 
     if (flashTime > 0) {                       // white flash on impact
@@ -1489,8 +1505,23 @@
     g.drawImage(sprite, x, y, w, h);
   }
 
+  // All three runners jogging together on the welcome screen, drawn twice their normal size.
+  function drawWelcomeRunners() {
+    const scale = 2, spacing = 56;
+    RUNNERS.forEach((r, i) => {
+      const x = GAME_WIDTH / 2 + (i - 1) * spacing - HERO_W * scale / 2;
+      const frame = Math.floor(clock * 7 + i) % 2;            // "+ i" keeps them out of step with each other
+      g.drawImage(r.sprites.run[frame], x, GROUND_Y - HERO_H * scale, HERO_W * scale, HERO_H * scale);
+    });
+  }
+
   function drawUI() {
-    if (state === STATE.SELECT) {
+    if (state === STATE.WELCOME) {
+      drawMuteButton();
+      drawText(GAME_TITLE, GAME_WIDTH / 2, 56, 24, COLORS.accent2, 'center');
+      drawText(WELCOME_LINE, GAME_WIDTH / 2, 88, 8, COLORS.text, 'center');
+      if (blink()) drawText('TAP TO CONTINUE', GAME_WIDTH / 2, 162, 8, COLORS.accent, 'center');
+    } else if (state === STATE.SELECT) {
       dimScreen();
       drawMuteButton();
       drawText('CHOOSE YOUR RUNNER', GAME_WIDTH / 2 + 8, 7, 16, COLORS.accent2, 'center');
@@ -1499,12 +1530,12 @@
     } else if (state === STATE.START) {
       dimScreen();
       drawMuteButton();
-      drawText(GAME_TITLE, GAME_WIDTH / 2, 22, 16, COLORS.accent2, 'center');
+      drawText(GAME_TITLE, GAME_WIDTH / 2, 25, 16, COLORS.accent2, 'center');
       drawText(runner().tagline, GAME_WIDTH / 2, 46, 8, runner().color, 'center');
       if (blink()) drawText('PRESS SPACE OR TAP TO START', GAME_WIDTH / 2, 66, 8, COLORS.accent, 'center');
       drawText('BEST ' + pad(bestScore), GAME_WIDTH / 2, 80, 8, COLORS.text, 'center');
       drawText(runner().name, PLAYER_X + HERO_W / 2, 153, 8, runner().color, 'center');
-      drawButton('RUNNERS', BACK_TO_CARDS);
+      drawButton('SWITCH RUNNER', BACK_TO_CARDS);
       drawText('TAP TO HOP - HOLD TO JUMP HIGH', GAME_WIDTH / 2 + 24, 168, 8, COLORS.pillarLight, 'center');
       drawBubble(heroLine);
     } else if (state === STATE.PLAYING) {
@@ -1529,7 +1560,7 @@
       if (worldIndex > 0) drawText('REACHED ' + world().name, GAME_WIDTH / 2, 76, 8, COLORS.pillarLight, 'center');
       if (gameOverTime >= RESTART_DELAY) {
         if (blink()) drawText('PRESS SPACE OR TAP TO RESTART', GAME_WIDTH / 2, 88, 8, COLORS.accent, 'center');
-        drawButton('CHANGE RUNNER', RUNNERS_BUTTON);
+        drawButton('SWITCH RUNNER', RUNNERS_BUTTON);
       }
       drawBubble(heroLine);
     }
