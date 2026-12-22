@@ -153,12 +153,19 @@
   const GROUND_Y     = 148;     // where the ground surface is, from the top
   const PLAYER_X     = 40;      // how far from the left edge the runner stands
   const GAME_TITLE   = 'CHRONO DASH';
+  const CARD_PICK_TIME = 0.6;   // seconds a chosen card celebrates before the start screen opens
   const BUBBLE_LINE_TIME = 5;   // seconds before the runner says something new on the start screen
 
   // Tap areas, in game pixels: { x, y, w, h }
   const MUTE_BUTTON   = { x: 6,   y: 6,   w: 12,  h: 12 };   // speaker, top left
-  const PREV_RUNNER   = { x: 10,  y: 112, w: 26,  h: 46 };   // left arrow beside the runner
-  const NEXT_RUNNER   = { x: 56,  y: 112, w: 26,  h: 46 };   // right arrow beside the runner
+  const BACK_TO_CARDS = { x: 250, y: 6,   w: 64,  h: 13 };   // "RUNNERS" on the start screen, top right
+
+  // --- "Choose your runner" cards ---
+  const CARD_W      = 92;      // size of each card
+  const CARD_H      = 128;
+  const CARD_TOP    = 30;      // how far down the cards start
+  const CARD_GAP    = 10;      // space between cards
+  const CARD_SCALE  = 3;       // runners are drawn 3x bigger on their cards
   const RUNNERS_BUTTON = { x: 104, y: 157, w: 112, h: 15 };  // "CHANGE RUNNER" on the game over screen
 
   // --- Colors (purple retro palette: the first world) ---
@@ -280,6 +287,7 @@
     {
       name: 'DEX',
       tagline: 'CALM. CONFIDENT. ON TIME.',
+      cardLine: '"Relax. I\'ve got time."',        // the voice line on their card
       color: '#a77bff',                       // used for his name label
       palette: {
         k: '#140a26',  // outline
@@ -331,6 +339,7 @@
     {
       name: 'LIZ',
       tagline: 'BUBBLY. BOUNCY. UNSTOPPABLE.',
+      cardLine: '"Ready, set, SPARKLE!"',
       color: '#7fd8ff',
       palette: {
         k: '#140a26',  // outline
@@ -379,6 +388,7 @@
     {
       name: 'SVEN',
       tagline: 'FIERCE. ORANGE. UNUSUAL.',
+      cardLine: '"My hammer is named Gerald."',
       color: '#ff9a3d',
       palette: {
         k: '#140a26',  // outline
@@ -478,6 +488,7 @@
   screen.width = GAME_WIDTH;
   screen.height = GAME_HEIGHT;
   const g = screen.getContext('2d');
+  g.imageSmoothingEnabled = false;   // keep pixels sharp when sprites are drawn bigger (the cards)
 
   // Turn each letter-grid sprite into a tiny image once, so drawing is fast.
   function makeSprite(rows, palette) {
@@ -525,11 +536,12 @@
     return { stepWidth, heights };
   }
 
-  // The game can be on one of three screens.
-  const STATE = { START: 'start', PLAYING: 'playing', GAME_OVER: 'gameOver' };
+  // The game can be on one of four screens. It opens on SELECT (the cards).
+  const STATE = { SELECT: 'select', START: 'start', PLAYING: 'playing', GAME_OVER: 'gameOver' };
 
   // Everything that changes while you play.
-  let state = STATE.START;
+  let state = STATE.SELECT;
+  let cardPickTime = 0;    // counts down after a card is tapped, while it does a little celebration
   let runnerIndex = loadRunner();   // which runner is picked (0 = Dex, 1 = Liz, 2 = Sven)
   let player;              // { y, velocityY, onGround, squash }
   let obstacles;           // list of { type, x, width, height, top }
@@ -711,6 +723,7 @@
     milestone: () => { tone(660, 660, 0.08, 'square', 0.4); tone(990, 990, 0.14, 'square', 0.4, 0.08); },
     hit:       () => { tone(440, 50, 0.45, 'sawtooth', 0.7); tone(110, 40, 0.3, 'square', 0.6); },
     select:    () => tone(520, 780, 0.07, 'square', 0.4),
+    pick:      () => { tone(520, 520, 0.08, 'square', 0.4); tone(780, 780, 0.08, 'square', 0.4, 0.08); tone(1040, 1040, 0.16, 'square', 0.4, 0.16); },
     rareGem:   () => { tone(1320, 1320, 0.05, 'square', 0.35); tone(1760, 1760, 0.05, 'square', 0.35, 0.05); tone(2640, 2640, 0.12, 'square', 0.3, 0.1); },
     newWorld:  () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.14, 'square', 0.4, i * 0.1)); },
   };
@@ -843,13 +856,15 @@
   //  INPUT
   //  One "action" button: Space, Up arrow, a click, or a tap anywhere.
   //  Pressing starts a jump; holding it makes the jump higher.
-  //  Left/Right arrows (or the on-screen arrows) pick a runner.
+  //  On the cards screen: tap a card, or Left/Right then Space/Enter.
   //  M (or the speaker button) turns sound on and off.
   // =====================================================================
   function onPress() {
     jumpHeld = true;
     unlockAudio();
-    if (state === STATE.START) {
+    if (state === STATE.SELECT) {
+      chooseRunner(runnerIndex);               // Space/Enter picks the highlighted card
+    } else if (state === STATE.START) {
       resetGame();
       state = STATE.PLAYING;
       tryJump();                               // the first tap also jumps, so it feels responsive
@@ -865,17 +880,29 @@
     jumpHeld = false;                          // letting go makes gravity pull harder: a shorter jump
   }
 
-  // Switch to the previous (-1) or next (+1) runner. Only on the start screen.
+  // On the cards screen, Left/Right moves the highlight. Elsewhere it goes back to the cards.
   function changeRunner(direction) {
     unlockAudio();
-    if (state === STATE.GAME_OVER) { goToStartScreen(); return; }
-    if (state !== STATE.START) return;
+    if (state === STATE.PLAYING) return;
+    if (state !== STATE.SELECT) { goToCards(); return; }
+    if (cardPickTime > 0) return;
     runnerIndex = (runnerIndex + direction + RUNNERS.length) % RUNNERS.length;
-    saveRunner(runnerIndex);
-    heroLine = pickLine(runner().lines);
-    heroLineTime = 0.2;                        // they speak up almost straight away
-    player.squash = SQUASH_AMOUNT;             // a little hop of excitement
     sounds.select();
+  }
+
+  // Pick a runner from the cards. Their card celebrates for a moment, then the start screen opens.
+  function chooseRunner(index) {
+    if (cardPickTime > 0) return;
+    runnerIndex = index;
+    saveRunner(runnerIndex);
+    cardPickTime = CARD_PICK_TIME;
+    sounds.pick();
+  }
+
+  function goToCards() {
+    resetGame();
+    state = STATE.SELECT;
+    cardPickTime = 0;
   }
 
   function goToStartScreen() {
@@ -893,6 +920,8 @@
       changeRunner(-1);
     } else if (event.code === 'ArrowRight' && !event.repeat) {
       changeRunner(1);
+    } else if (event.code === 'Enter' && !event.repeat) {
+      onPress();
     } else if (event.code === 'KeyM') {
       toggleMute();
     }
@@ -907,9 +936,9 @@
     event.preventDefault();
     const p = toGamePixels(event);
     if (inside(p, MUTE_BUTTON)) toggleMute();
-    else if (state === STATE.START && inside(p, PREV_RUNNER)) changeRunner(-1);
-    else if (state === STATE.START && inside(p, NEXT_RUNNER)) changeRunner(1);
-    else if (state === STATE.GAME_OVER && gameOverTime >= RESTART_DELAY && inside(p, RUNNERS_BUTTON)) { unlockAudio(); goToStartScreen(); }
+    else if (state === STATE.SELECT) { unlockAudio(); const i = cardAt(p); if (i >= 0) chooseRunner(i); }
+    else if (state === STATE.START && inside(p, BACK_TO_CARDS)) { unlockAudio(); goToCards(); }
+    else if (state === STATE.GAME_OVER && gameOverTime >= RESTART_DELAY && inside(p, RUNNERS_BUTTON)) { unlockAudio(); goToCards(); }
     else onPress();
   });
   window.addEventListener('pointerup', onRelease);
@@ -930,6 +959,19 @@
   // Is a point inside a tap area? A little extra room makes it easy to hit with a thumb.
   function inside(p, area, pad = 4) {
     return p.x >= area.x - pad && p.x <= area.x + area.w + pad && p.y >= area.y - pad && p.y <= area.y + area.h + pad;
+  }
+
+  // Where card number i sits on screen. The three cards are centered as a group.
+  function cardRect(i) {
+    const totalWidth = RUNNERS.length * CARD_W + (RUNNERS.length - 1) * CARD_GAP;
+    const left = Math.round((GAME_WIDTH - totalWidth) / 2);
+    return { x: left + i * (CARD_W + CARD_GAP), y: CARD_TOP, w: CARD_W, h: CARD_H };
+  }
+
+  // Which card (0, 1, 2) is at this point, or -1 for none.
+  function cardAt(p) {
+    for (let i = 0; i < RUNNERS.length; i++) if (inside(p, cardRect(i), 0)) return i;
+    return -1;
   }
 
   // Jump now if the runner is on the ground; otherwise remember the tap for a moment
@@ -1163,6 +1205,14 @@
       heroLineTime += dt;
       return;
     }
+    if (state === STATE.SELECT) {
+      distance += START_SPEED * 0.5 * dt;      // the world drifts by behind the cards
+      if (cardPickTime > 0) {
+        cardPickTime -= dt;
+        if (cardPickTime <= 0) { cardPickTime = 0; goToStartScreen(); }
+      }
+      return;
+    }
     if (state !== STATE.PLAYING) {
       heroLineTime += dt;
       if (heroLineTime > BUBBLE_LINE_TIME) { heroLine = pickLine(runner().lines, heroLine); heroLineTime = 0; }
@@ -1301,7 +1351,7 @@
     for (const gem of gems) drawGem(gem);
     for (const o of obstacles) drawObstacle(o);
     drawParticles();
-    drawHero();
+    if (state !== STATE.SELECT) drawHero();   // on the cards screen, the runners are on the cards instead
     g.restore();
 
     if (flashTime > 0) {                       // white flash on impact
@@ -1440,14 +1490,21 @@
   }
 
   function drawUI() {
-    if (state === STATE.START) {
+    if (state === STATE.SELECT) {
+      dimScreen();
+      drawMuteButton();
+      drawText('CHOOSE YOUR RUNNER', GAME_WIDTH / 2 + 8, 7, 16, COLORS.accent2, 'center');
+      RUNNERS.forEach((r, i) => drawCard(r, i));
+      if (cardPickTime === 0 && blink()) drawText('TAP A CARD TO CHOOSE', GAME_WIDTH / 2, 166, 8, COLORS.accent, 'center');
+    } else if (state === STATE.START) {
       dimScreen();
       drawMuteButton();
       drawText(GAME_TITLE, GAME_WIDTH / 2, 22, 16, COLORS.accent2, 'center');
       drawText(runner().tagline, GAME_WIDTH / 2, 46, 8, runner().color, 'center');
       if (blink()) drawText('PRESS SPACE OR TAP TO START', GAME_WIDTH / 2, 66, 8, COLORS.accent, 'center');
       drawText('BEST ' + pad(bestScore), GAME_WIDTH / 2, 80, 8, COLORS.text, 'center');
-      drawRunnerPicker();
+      drawText(runner().name, PLAYER_X + HERO_W / 2, 153, 8, runner().color, 'center');
+      drawButton('RUNNERS', BACK_TO_CARDS);
       drawText('TAP TO HOP - HOLD TO JUMP HIGH', GAME_WIDTH / 2 + 24, 168, 8, COLORS.pillarLight, 'center');
       drawBubble(heroLine);
     } else if (state === STATE.PLAYING) {
@@ -1478,25 +1535,51 @@
     }
   }
 
-  // The runner picker on the start screen: arrows either side, name underneath.
-  function drawRunnerPicker() {
-    const nudge = Math.floor(clock * 3) % 2;   // arrows pulse sideways to say "tap me"
-    drawArrow(PREV_RUNNER.x + 8 - nudge, 138, -1);
-    drawArrow(NEXT_RUNNER.x + 14 + nudge, 138, 1);
-    drawText(runner().name, PLAYER_X + HERO_W / 2, 153, 8, runner().color, 'center');
-    // Little dots show how many runners there are and which one is picked.
-    RUNNERS.forEach((r, i) => {
-      g.fillStyle = i === runnerIndex ? r.color : COLORS.pillarDark;
-      g.fillRect(PLAYER_X + HERO_W / 2 - 7 + i * 6, 164, 3, 3);
-    });
-  }
+  // One "choose your runner" card: the runner running on a little strip of
+  // ground, their name, and a voice line. The highlighted card is lifted and
+  // outlined in the runner's color; a chosen card bounces and flashes.
+  function drawCard(r, i) {
+    const highlighted = i === runnerIndex;
+    const chosen = highlighted && cardPickTime > 0;
+    const card = cardRect(i);
+    const lift = highlighted ? 3 : 0;
+    const x = card.x, y = card.y - lift;
 
-  // A pixel triangle pointing left (direction -1) or right (+1), with its tip at x.
-  // Each column is 2 pixels taller than the one before it.
-  function drawArrow(x, y, direction) {
-    for (const [color, offset] of [[COLORS.textShadow, 1], [COLORS.text, 0]]) {   // shadow first, then the arrow
-      g.fillStyle = color;
-      for (let i = 0; i < 5; i++) g.fillRect(x - direction * i + offset, y - i + offset, 1, i * 2 + 1);
+    // The card itself
+    g.fillStyle = COLORS.textShadow;
+    g.fillRect(x - 1, y - 1, card.w + 2, card.h + 2);
+    g.fillStyle = highlighted ? '#2a1450' : '#1e0f3a';
+    g.fillRect(x, y, card.w, card.h);
+    g.fillStyle = r.color;
+    g.fillRect(x, y, card.w, 3);                               // a stripe of the runner's color on top
+    if (highlighted) {                                         // outline the highlighted card
+      g.fillRect(x - 1, y - 1, card.w + 2, 1); g.fillRect(x - 1, y + card.h, card.w + 2, 1);
+      g.fillRect(x - 1, y - 1, 1, card.h + 2); g.fillRect(x + card.w, y - 1, 1, card.h + 2);
+    }
+
+    // A little strip of ground with dashes scrolling past, so they look like they're running
+    const groundY = y + 70;
+    g.fillStyle = COLORS.groundTop;
+    g.fillRect(x + 6, groundY, card.w - 12, 2);
+    g.fillStyle = COLORS.groundTopDk;
+    const scroll = Math.floor(clock * (highlighted ? 60 : 40)) % 8;
+    for (let dx = 6 - scroll; dx < card.w - 10; dx += 8) if (dx >= 6) g.fillRect(x + dx, groundY + 3, 4, 1);
+
+    // The runner, three times bigger, with running legs. A chosen runner jumps for joy.
+    const frame = Math.floor(clock * (highlighted ? 10 : 7) + i) % 2;
+    const sprite = chosen ? r.sprites.jump : r.sprites.run[frame];
+    const hop = chosen ? Math.round(Math.sin((1 - cardPickTime / CARD_PICK_TIME) * Math.PI) * 14) : 0;
+    const w = HERO_W * CARD_SCALE, h = HERO_H * CARD_SCALE;
+    g.drawImage(sprite, x + Math.round((card.w - w) / 2), groundY - h - hop, w, h);
+
+    // Name and voice line
+    drawText(r.name, x + card.w / 2, y + 78, 16, r.color, 'center');
+    g.font = `8px ${FONT}`;
+    const lines = wrapText(r.cardLine, card.w - 8);
+    lines.forEach((line, n) => drawText(line, x + card.w / 2, y + 98 + n * 10, 8, highlighted ? COLORS.text : COLORS.pillarLight, 'center'));
+
+    if (chosen && Math.floor(clock * 12) % 2 === 0) {          // a quick flash when it's picked
+      g.globalAlpha = 0.25; g.fillStyle = '#ffffff'; g.fillRect(x, y, card.w, card.h); g.globalAlpha = 1;
     }
   }
 

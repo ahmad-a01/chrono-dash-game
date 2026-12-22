@@ -1,7 +1,7 @@
 # Chrono Dash Game
 An endless running game with a retro theme.
 
-![Start screen](docs/images/preview-start-screen.png)
+![Choose your runner](docs/images/preview-start-screen.png)
 
 Pick a runner (calm **Dex**, bubbly **Liz** or fierce, odd **Sven**) and dash through a purple pixel-art night world. Jump the stone pillars and time crystals, stay low under the time bats, and grab gems for bonus points. The longer you last, the harder it gets, and the world changes from Twilight Ruins to Ember Canyon to Frost Peaks. It's made for phones first and works on desktop too.
 
@@ -9,7 +9,7 @@ Pick a runner (calm **Dex**, bubbly **Liz** or fierce, odd **Sven**) and dash th
 Open `index.html` in any browser. You don't need to install or build anything.
 
 - **Jump:** tap the screen, click, or press Space or the up arrow. Tap for a small hop, hold to jump higher.
-- **Pick a runner:** tap the arrows beside them on the start screen, or press Left / Right
+- **Pick a runner:** the game opens on three cards. Tap one, or use Left / Right and Enter. Tap RUNNERS on the start screen to come back.
 - **Sound and music:** tap the speaker in the top left, or press M
 - On a phone, turn it sideways for the biggest view
 

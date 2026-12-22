@@ -18,6 +18,7 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 4 | Game feel | [04-game-feel.md](build-log/04-game-feel.md) | `checkpoint-04` | Done |
 | 5 | Three runners, bats, gems and music | [05-runners-bats-gems-music.md](build-log/05-runners-bats-gems-music.md) | `checkpoint-05` | Done |
 | 6 | Harder over time, and new worlds | [06-ramp-and-worlds.md](build-log/06-ramp-and-worlds.md) | `checkpoint-06` | Done |
+| 7 | Choose your runner | [07-choose-your-runner.md](build-log/07-choose-your-runner.md) | `checkpoint-07` | Done |
 
 ## Checkpoints: how to go back
 
