@@ -167,6 +167,7 @@
   const GAME_WIDTH   = 320;     // the retro pixel screen. 320 x 180 is a 16:9 shape.
   const GAME_HEIGHT  = 180;
   const GROUND_Y     = 148;     // where the ground surface is, from the top
+  const TEXT_SIZE_GOAL = 18;    // on big screens, small text aims for about this many real pixels tall
   const PLAYER_X     = 40;      // how far from the left edge the runner stands
   const GAME_TITLE   = 'CHRONO DASH';
   const WELCOME_LINE = 'OUTRUN TIME ITSELF';   // under the title on the welcome screen
@@ -185,6 +186,10 @@
   const CARD_GAP    = 6;       // space between cards
   const CARD_SCALE  = 3;       // runners are drawn 3x bigger on their cards
   const RUNNERS_BUTTON = { x: 104, y: 157, w: 112, h: 15 };  // "SWITCH RUNNER" on the game over screen
+
+  // The same two buttons on big screens, where their text is smaller
+  const BIG_BACK_TO_CARDS  = { x: 250, y: 6,   w: 62, h: 12 };
+  const BIG_RUNNERS_BUTTON = { x: 129, y: 158, w: 62, h: 12 };
 
   // --- Colors (purple retro palette: the first world) ---
   const BASE_COLORS = {
@@ -760,6 +765,9 @@
   //  Fits the canvas to the window at 16:9, and stays sharp on
   //  high-resolution phone screens.
   // =====================================================================
+  let detail = 1;      // how many times finer than 320 x 180 the pixel screen is
+  let smallText = 8;   // size of small text, in game pixels: 8 on phones, 4 or less on desktop
+
   function resizeCanvas() {
     const hintSpace = window.innerHeight > window.innerWidth ? 80 : 0;  // room for the rotate hint
     const scale = Math.min(window.innerWidth / GAME_WIDTH, (window.innerHeight - hintSpace) / GAME_HEIGHT);
@@ -772,7 +780,19 @@
     canvas.width  = Math.floor(cssWidth * pixelRatio);
     canvas.height = Math.floor(cssHeight * pixelRatio);
     ctx.imageSmoothingEnabled = false;   // blocky pixels, no blur
+
+    // The pixel font's smallest size is 8 pixels. On a phone that's about right, but
+    // stretched over a desktop it gets huge. So on big screens the pixel screen gets
+    // 2 or 3 times more pixels ("detail"), which leaves room for finer text. scale()
+    // means all the drawing code still thinks in 320 x 180.
+    detail = Math.max(1, Math.min(3, Math.round(8 * scale / TEXT_SIZE_GOAL)));
+    smallText = 8 / detail;
+    screen.width  = GAME_WIDTH * detail;
+    screen.height = GAME_HEIGHT * detail;
+    g.scale(detail, detail);
+    g.imageSmoothingEnabled = false;
   }
+  function bigScreen() { return detail > 1; }
   window.addEventListener('resize', resizeCanvas);
   window.addEventListener('orientationchange', resizeCanvas);
   resizeCanvas();
@@ -1049,8 +1069,8 @@
     const p = toGamePixels(event);
     if (inside(p, MUTE_BUTTON)) toggleMute();
     else if (state === STATE.SELECT) { unlockAudio(); const i = cardAt(p); if (i >= 0) chooseRunner(i); }
-    else if (state === STATE.START && inside(p, BACK_TO_CARDS)) { unlockAudio(); goToCards(); }
-    else if (state === STATE.GAME_OVER && gameOverTime >= RESTART_DELAY && inside(p, RUNNERS_BUTTON)) { unlockAudio(); goToCards(); }
+    else if (state === STATE.START && inside(p, bigScreen() ? BIG_BACK_TO_CARDS : BACK_TO_CARDS)) { unlockAudio(); goToCards(); }
+    else if (state === STATE.GAME_OVER && gameOverTime >= RESTART_DELAY && inside(p, bigScreen() ? BIG_RUNNERS_BUTTON : RUNNERS_BUTTON)) { unlockAudio(); goToCards(); }
     else if (state === STATE.PLAYING && onAbilityButton(p)) { unlockAudio(); useAbility(); }
     else { jumpPointer = event.pointerId; onPress(); }
   });
@@ -1773,7 +1793,9 @@
     });
   }
 
+  // Big screens get their own, calmer layout. Phones keep the one below.
   function drawUI() {
+    if (bigScreen()) { drawBigScreenUI(); return; }
     if (state === STATE.WELCOME) {
       drawMuteButton();
       drawText(GAME_TITLE, GAME_WIDTH / 2, 56, 24, COLORS.accent2, 'center');
@@ -1828,6 +1850,60 @@
     }
   }
 
+  // The desktop layout. Each screen has one big thing to look at; everything else is
+  // small, and anything the player can already see or has already read is left out.
+  function drawBigScreenUI() {
+    const mid = GAME_WIDTH / 2;
+    const press = TOUCH_SCREEN ? 'TAP' : 'PRESS SPACE';
+    drawMuteButton();
+    if (state === STATE.WELCOME) {
+      drawText(GAME_TITLE, mid, 56, 24, COLORS.accent2, 'center');
+      drawText(WELCOME_LINE, mid, 88, smallText, COLORS.text, 'center');
+      if (blink()) drawText(press + ' TO CONTINUE', mid, 163, smallText, COLORS.accent, 'center');
+    } else if (state === STATE.SELECT) {
+      dimScreen();
+      drawMuteButton();
+      drawText('CHOOSE YOUR RUNNER', mid, 11, 8, COLORS.accent2, 'center');
+      RUNNERS.forEach((r, i) => drawCard(r, i));
+      const how = TOUCH_SCREEN ? 'TAP A CARD' : 'CLICK A CARD, OR USE THE ARROW KEYS AND SPACE';
+      if (cardPickTime === 0) drawText(how, mid, 169, smallText, COLORS.accent, 'center');
+    } else if (state === STATE.START) {
+      dimScreen();
+      drawMuteButton();
+      drawButton('SWITCH RUNNER', BIG_BACK_TO_CARDS);
+      drawText(GAME_TITLE, mid, 40, 16, COLORS.accent2, 'center');
+      if (blink()) drawText(press + ' TO START', mid, 66, smallText, COLORS.accent, 'center');
+      if (bestScore > 0) drawText('BEST ' + pad(bestScore), mid, 76, smallText, COLORS.pillarLight, 'center');
+      drawAbilityButton();
+      drawText(runner().ability.name, 32, 159, smallText, runner().ability.iconColor, 'left');
+      drawText(TOUCH_SCREEN ? 'TAP HERE' : 'PRESS X', 32, 167, smallText, COLORS.text, 'left');
+      drawText(TOUCH_SCREEN ? 'HOLD TO JUMP HIGHER' : 'HOLD SPACE TO JUMP HIGHER', GAME_WIDTH - 8, 163, smallText, COLORS.text, 'right');
+      drawBubble(heroLine);
+    } else if (state === STATE.PLAYING) {
+      drawAbilityButton();
+      drawGemCount(24, 8);
+      const flashing = milestoneFlash > 0 && Math.floor(clock * 12) % 2 === 0;
+      drawText(pad(currentScore()), GAME_WIDTH - 8, 8, smallText, flashing ? COLORS.accent : COLORS.text, 'right');
+      drawText('HI ' + pad(bestScore), GAME_WIDTH - 8, 16, smallText, COLORS.pillarLight, 'right');
+      if (worldBannerTime > 0) {
+        drawText('WORLD ' + (worldIndex + 1), mid, 40, smallText, COLORS.text, 'center');
+        drawText(world().name, mid, 48, 8, COLORS.accent2, 'center');
+      }
+    } else if (state === STATE.GAME_OVER && gameOverTime >= HIT_STOP_TIME) {
+      dimScreen();
+      drawMuteButton();
+      drawText('GAME OVER', mid, 26, 8, COLORS.accent2, 'center');
+      drawText(pad(currentScore()), mid, 42, 16, COLORS.text, 'center');     // the score is the big thing here
+      drawText(newBest ? 'NEW BEST!' : 'BEST ' + pad(bestScore), mid, 64, smallText, newBest ? COLORS.accent : COLORS.pillarLight, 'center');
+      drawGemCount(mid - 12, 73);
+      if (gameOverTime >= RESTART_DELAY) {
+        if (blink()) drawText(press + ' TO RESTART', mid, 90, smallText, COLORS.accent, 'center');
+        drawButton('SWITCH RUNNER', BIG_RUNNERS_BUTTON);
+      }
+      drawBubble(heroLine);
+    }
+  }
+
   // One "choose your runner" card: the runner running on a little strip of
   // ground, their name, a voice line, and what their ability does. The highlighted card is lifted and
   // outlined in the runner's color; a chosen card bounces and flashes.
@@ -1851,7 +1927,8 @@
     }
 
     // A little strip of ground with dashes scrolling past, so they look like they're running
-    const groundY = y + 54;
+    const big = bigScreen();                                   // small text leaves room for a bigger runner
+    const groundY = y + (big ? 74 : 54);
     g.fillStyle = COLORS.groundTop;
     g.fillRect(x + 6, groundY, card.w - 12, 2);
     g.fillStyle = COLORS.groundTopDk;
@@ -1862,21 +1939,24 @@
     const frame = Math.floor(clock * (highlighted ? 10 : 7) + i) % 2;
     const sprite = chosen ? r.sprites.jump : r.sprites.run[frame];
     const hop = chosen ? Math.round(Math.sin((1 - cardPickTime / CARD_PICK_TIME) * Math.PI) * 8) : 0;
-    const w = HERO_W * CARD_SCALE, h = HERO_H * CARD_SCALE;
+    const size = big ? CARD_SCALE + 1 : CARD_SCALE;
+    const w = HERO_W * size, h = HERO_H * size;
     g.drawImage(sprite, x + Math.round((card.w - w) / 2), groundY - h - hop, w, h);
 
     // Name and voice line
-    drawText(r.name, x + card.w / 2, y + 60, 16, r.color, 'center');
-    g.font = `8px ${FONT}`;
+    drawText(r.name, x + card.w / 2, y + (big ? 82 : 60), big ? 8 : 16, r.color, 'center');
+    g.font = `${smallText}px ${FONT}`;
     const lines = wrapText(r.cardLine, card.w - 4);
-    lines.forEach((line, n) => drawText(line, x + card.w / 2, y + 78 + n * 9, 8, highlighted ? COLORS.text : COLORS.pillarLight, 'center'));
+    lines.forEach((line, n) => drawText(line, x + card.w / 2, (big ? y + 94 + n * 6 : y + 78 + n * 9), smallText, highlighted ? COLORS.text : COLORS.pillarLight, 'center'));
 
     // Their ability: a darker panel with its name and what it does, and its icon up in the corner
     g.fillStyle = COLORS.textShadow;
-    g.fillRect(x, y + 105, card.w, card.h - 105);
+    const panelY = y + (big ? 110 : 105);
+    g.fillRect(x, panelY, card.w, y + card.h - panelY);
     g.drawImage(r.ability.sprite, x + 6, y + 9);
-    drawText(r.ability.name, x + card.w / 2, y + 107, 8, r.ability.iconColor, 'center');
-    r.ability.cardText.forEach((line, n) => drawText(line, x + card.w / 2, y + 116 + n * 9, 8, COLORS.text, 'center'));
+    drawText(r.ability.name, x + card.w / 2, big ? y + 115 : y + 107, smallText, r.ability.iconColor, 'center');
+    if (big) drawText(r.ability.cardText.join(' '), x + card.w / 2, y + 123, smallText, COLORS.text, 'center');
+    else r.ability.cardText.forEach((line, n) => drawText(line, x + card.w / 2, y + 116 + n * 9, 8, COLORS.text, 'center'));
 
     if (chosen && Math.floor(clock * 12) % 2 === 0) {          // a quick flash when it's picked
       g.globalAlpha = 0.25; g.fillStyle = '#ffffff'; g.fillRect(x, y, card.w, card.h); g.globalAlpha = 1;
@@ -1890,7 +1970,7 @@
     g.fillRect(area.x, area.y, area.w, area.h);
     g.fillStyle = COLORS.pillarLight;
     g.fillRect(area.x, area.y, area.w, 1);
-    drawText(label, area.x + area.w / 2, area.y + 4, 8, COLORS.text, 'center');
+    drawText(label, area.x + area.w / 2, bigScreen() ? area.y + (area.h - smallText) / 2 : area.y + 4, smallText, COLORS.text, 'center');
   }
 
   // The ability button. It drains while the ability is on, and fills back up as it recharges.
@@ -1918,13 +1998,15 @@
       g.fillRect(x, y, 1, h); g.fillRect(x + w - 1, y, 1, h);
     }
     if (state !== STATE.PLAYING) return;
-    if (abilityTime > 0) drawText(ability.shout, x + w + 6, y + 8, 8, COLORS.text, 'left');
-    else if (ready) drawText(ability.name, x + w + 6, y + 8, 8, ability.iconColor, 'left');
+    const textY = bigScreen() ? y + (h - smallText) / 2 : y + 8;
+    if (abilityTime > 0) drawText(ability.shout, x + w + 6, textY, smallText, COLORS.text, 'left');
+    else if (bigScreen()) { if (ready && !TOUCH_SCREEN) drawText('X', x + w + 6, textY, smallText, ability.iconColor, 'left'); }
+    else if (ready) drawText(ability.name, x + w + 6, textY, smallText, ability.iconColor, 'left');
   }
 
   function drawGemCount(x, y) {
     g.drawImage(gemSprite, Math.round(x), y);
-    drawText('x' + String(gemsCollected).padStart(3, '0'), x + 10, y, 8, COLORS.gem, 'left');
+    drawText('x' + String(gemsCollected).padStart(3, '0'), x + 10, y + Math.floor((8 - smallText) / 2), smallText, COLORS.gem, 'left');
   }
 
   // A tiny pixel speaker in the corner. Tap it (or press M) to mute.
@@ -1948,9 +2030,9 @@
   // It pops in shortly after each new line and gently bobs up and down.
   function drawBubble(text) {
     if (heroLineTime < 0.3) return;                        // short pause before they talk
-    g.font = `8px ${FONT}`;
+    g.font = `${smallText}px ${FONT}`;
     const lines = wrapText(text, 200);
-    const lineH = 11, padX = 6, padY = 5;
+    const lineH = smallText + 3, padX = 6, padY = 5;
     const w = Math.max(...lines.map((l) => g.measureText(l).width)) + padX * 2;
     const h = lines.length * lineH - 3 + padY * 2;
     const x = PLAYER_X + 8;
@@ -1992,13 +2074,15 @@
 
   // Text with a 1-pixel drop shadow, like old arcade screens.
   function drawText(text, x, y, size, color, align) {
+    const snap = (n) => Math.round(n * detail) / detail;       // land exactly on a pixel, also on finer screens
+    const shadow = size < 8 ? 1 / detail : 1;                  // small text gets a thinner shadow
     g.font = `${size}px ${FONT}`;
     g.textAlign = align;
     g.textBaseline = 'top';
     g.fillStyle = COLORS.textShadow;
-    g.fillText(text, Math.round(x) + 1, Math.round(y) + 1);
+    g.fillText(text, snap(x) + shadow, snap(y) + shadow);
     g.fillStyle = color;
-    g.fillText(text, Math.round(x), Math.round(y));
+    g.fillText(text, snap(x), snap(y));
   }
 
   function blink() { return Math.floor(clock * 2) % 2 === 0; }     // on/off twice a second
