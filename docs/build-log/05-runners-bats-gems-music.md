@@ -1,6 +1,6 @@
 # Checkpoint 5: Three runners, bats, gems and music
 
-Checkpoint branch: `checkpoint-05` (made after merge) · Pull request: [#2](https://github.com/ahmad-a01/chrono-dash-game/pull/2)
+Checkpoint branch: `checkpoint-05` · Pull request: [#2](https://github.com/ahmad-a01/chrono-dash-game/pull/2)
 
 Version 3 gives you a choice of runner, a new kind of danger, something to collect, and a soundtrack.
 

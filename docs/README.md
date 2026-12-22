@@ -16,7 +16,7 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 2 | Retro look and Dex | [02-retro-look-and-dex.md](build-log/02-retro-look-and-dex.md) | `checkpoint-02` | Done |
 | 3 | Playable on the web | [03-github-pages.md](build-log/03-github-pages.md) | `checkpoint-03` | Done |
 | 4 | Game feel | [04-game-feel.md](build-log/04-game-feel.md) | `checkpoint-04` | Done |
-| 5 | Three runners, bats, gems and music | [05-runners-bats-gems-music.md](build-log/05-runners-bats-gems-music.md) | `checkpoint-05` | In review |
+| 5 | Three runners, bats, gems and music | [05-runners-bats-gems-music.md](build-log/05-runners-bats-gems-music.md) | `checkpoint-05` | Done |
 
 ## Checkpoints: how to go back
 
