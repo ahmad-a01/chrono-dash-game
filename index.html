@@ -80,8 +80,11 @@
   // =====================================================================
 
   // --- Jump & gravity ---
-  const GRAVITY        = 900;   // how fast the hero falls. Higher = heavier, snappier.
-  const JUMP_VELOCITY  = 310;   // upward speed at the start of a jump. Higher = jumps higher.
+  const GRAVITY           = 900;   // how fast Dex slows down on the way up. Higher = heavier.
+  const JUMP_VELOCITY     = 360;   // upward speed at the start of a jump. Higher = jumps higher.
+  const FALL_GRAVITY      = 1.6;   // gravity is this many times stronger on the way down (snappy, not floaty)
+  const SHORT_HOP_GRAVITY = 2.0;   // gravity multiplier while rising after you let go (quick tap = small hop)
+  const JUMP_BUFFER_TIME  = 0.12;  // a tap up to this long before landing still counts as a jump
 
   // --- World speed ---
   const START_SPEED    = 120;   // how fast the world scrolls at the start (pixels per second)
@@ -96,6 +99,18 @@
 
   // --- Score ---
   const SCORE_PER_PIXEL = 0.25; // 4 pixels travelled = 1 point
+  const MILESTONE_EVERY = 100;  // points between "ding!" celebrations
+
+  // --- Juice: the little touches that make it feel good ---
+  const SQUASH_AMOUNT    = 0.3;   // how much Dex stretches on takeoff and squashes on landing (0 = none)
+  const SQUASH_RECOVER   = 12;    // how fast he springs back to his normal shape
+  const DUST_PER_LANDING = 6;     // dust puffs when Dex lands
+  const RUN_DUST_EVERY   = 0.14;  // seconds between little dust puffs while running
+  const SHAKE_STRENGTH   = 3;     // pixels the screen shakes when Dex gets hit
+  const SHAKE_TIME       = 0.35;  // how long the shake lasts
+  const HIT_STOP_TIME    = 0.12;  // a tiny freeze on impact, so the hit really lands
+  const FLASH_TIME       = 0.15;  // white flash on impact
+  const SOUND_VOLUME     = 0.15;  // 0 = silent, 1 = loud
 
   // --- Small quality-of-life ---
   const RESTART_DELAY  = 0.5;   // seconds on game over before a tap restarts (stops accidental restarts)
@@ -106,14 +121,15 @@
   const GAME_HEIGHT  = 180;
   const GROUND_Y     = 148;     // where the ground surface is, from the top
   const PLAYER_X     = 40;      // how far from the left edge the hero stands
+  const MUTE_BUTTON  = { x: 6, y: 6, size: 12 };   // the speaker button, top left
 
   // --- Names & text ---
   const GAME_TITLE   = 'CHRONO DASH';
   const HERO_NAME    = 'DEX';
 
-  // --- Dex's chat bubble on the start screen ---
-  // One of these is picked at random each time. Add, remove or rewrite freely.
-  const DEX_LINES = [
+  // --- What Dex says ---
+  // One line is picked at random each time. Add, remove or rewrite freely.
+  const DEX_LINES = [            // on the start screen
     "Relax. I've got time. Literally.",
     "Calm mind. Quick feet.",
     "Rule one: don't touch the crystals.",
@@ -124,6 +140,15 @@
     "Fast is fine. Precise is better.",
     "Every second counts. I count them.",
     "Don't worry. I've done this before. Tomorrow.",
+  ];
+  const DEX_GAME_OVER_LINES = [  // after a crash. Keep these short: one line fits best.
+    "Okay. That one's on me.",
+    "I meant to do that.",
+    "Again. Focus this time.",
+    "Shake it off. Go again.",
+    "Crystals 1, Dex 0.",
+    "Rewind. Retry.",
+    "Not my best. Not my last.",
   ];
   const BUBBLE_LINE_TIME = 5;   // seconds before Dex says something new on the start screen
 
@@ -148,13 +173,15 @@
     crystal:     '#ff5cb8',
     crystalLight:'#ffc2e6',
     crystalDark: '#a8216e',
+    dust:        '#c9a8ff',
     text:        '#fff3c4',   // warm cream, like old arcade text
     textShadow:  '#140a26',
     accent:      '#3df2d8',
     accent2:     '#ff5cb8',
   };
   const FONT = '"Press Start 2P", monospace';
-  const BEST_SCORE_KEY = 'chronoDash.bestScore';   // name used to save the best score in the browser
+  const BEST_SCORE_KEY = 'chronoDash.bestScore';   // names used to save things in the browser
+  const MUTED_KEY      = 'chronoDash.muted';
 
 
   // =====================================================================
@@ -275,40 +302,57 @@
 
   // Everything that changes while you play.
   let state = STATE.START;
-  let player;              // { y, velocityY, onGround }
+  let player;              // { y, velocityY, onGround, squash }
   let obstacles;           // list of { type, x, width, height }
+  let particles = [];      // dust and sparks: list of { x, y, vx, vy, age, life, size, color, gravity, scrolls }
   let speed;               // current world speed
-  let distance;            // total pixels travelled this run (also drives scrolling)
+  let distance = 0;        // total pixels travelled this run (also drives scrolling)
   let spawnTimer;          // seconds until the next obstacle
   let gameOverTime;        // seconds on the game over screen
   let clock = 0;           // seconds since the page opened (for blinking text and stars)
   let bestScore = loadBestScore();
   let newBest = false;
-  let dexLine = pickDexLine();   // what Dex is saying right now
-  let dexLineTime = 0;           // seconds since he started saying it
 
-  function pickDexLine(previous) {
+  let jumpHeld = false;    // is the jump button being held down right now?
+  let jumpBufferTime = 0;  // counts down after an early tap; if Dex lands before it hits 0, he jumps
+  let runDustTimer = 0;    // counts down to the next running dust puff
+  let lastMilestone = 0;   // how many "ding!"s this run has had
+  let milestoneFlash = 0;  // counts down while the score flashes
+  let shakeTime = 0;       // counts down while the screen shakes
+  let flashTime = 0;       // counts down while the screen flashes white
+  let muted = loadMuted();
+
+  let dexLine = pickLine(DEX_LINES);   // what Dex is saying right now
+  let dexLineTime = 0;                 // seconds since he started saying it
+
+  function pickLine(list, previous) {
     let line;
-    do { line = DEX_LINES[randomInt(0, DEX_LINES.length - 1)]; }
-    while (line === previous && DEX_LINES.length > 1);   // never repeat the same line twice in a row
+    do { line = list[randomInt(0, list.length - 1)]; }
+    while (line === previous && list.length > 1);   // never repeat the same line twice in a row
     return line;
   }
 
   function resetGame() {
-    player = { y: GROUND_Y - HERO_H, velocityY: 0, onGround: true };
+    player = { y: GROUND_Y - HERO_H, velocityY: 0, onGround: true, squash: 0 };
     obstacles = [];
+    particles = [];
     speed = START_SPEED;
     distance = 0;
     spawnTimer = 1.0;      // short pause before the first obstacle
     gameOverTime = 0;
     newBest = false;
+    jumpBufferTime = 0;
+    lastMilestone = 0;
+    milestoneFlash = 0;
+    shakeTime = 0;
+    flashTime = 0;
   }
   resetGame();
 
 
   // =====================================================================
-  //  SAVING THE BEST SCORE
-  //  localStorage keeps a value in the browser between visits. Some
+  //  SAVING
+  //  localStorage keeps values in the browser between visits. Some
   //  browsers block it (e.g. private mode), so try/catch keeps the game
   //  working if saving fails.
   // =====================================================================
@@ -326,6 +370,14 @@
     } catch (e) {
       // Saving isn't available; the best score just won't persist.
     }
+  }
+
+  function loadMuted() {
+    try { return localStorage.getItem(MUTED_KEY) === 'true'; } catch (e) { return false; }
+  }
+
+  function saveMuted(value) {
+    try { localStorage.setItem(MUTED_KEY, String(value)); } catch (e) { /* not available */ }
   }
 
 
@@ -353,55 +405,143 @@
 
 
   // =====================================================================
+  //  SOUND
+  //  No sound files: every effect is a tiny synthesized "beep", like old
+  //  game consoles made. Browsers only allow sound after the player has
+  //  tapped or pressed a key, so the sound system starts on the first tap.
+  // =====================================================================
+  let audio = null;
+
+  function unlockAudio() {
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+    } catch (e) {
+      audio = null;   // no sound on this browser; the game still works
+    }
+  }
+
+  // One beep: a pitch that slides from startFreq to endFreq and fades out.
+  // "type" is the shape of the sound wave: 'square' is the classic chiptune buzz,
+  // 'triangle' is softer, 'sawtooth' is harsher.
+  function tone(startFreq, endFreq, duration, type, volume = 1, delay = 0) {
+    if (!audio || muted) return;
+    const t = audio.currentTime + delay;
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(startFreq, t);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, t + duration);
+    gain.gain.setValueAtTime(SOUND_VOLUME * volume, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + duration + 0.02);
+  }
+
+  const sounds = {
+    jump:      () => tone(300, 720, 0.12, 'square', 0.5),
+    land:      () => tone(160, 60, 0.06, 'triangle', 0.9),
+    milestone: () => { tone(660, 660, 0.08, 'square', 0.4); tone(990, 990, 0.14, 'square', 0.4, 0.08); },
+    hit:       () => { tone(440, 50, 0.45, 'sawtooth', 0.7); tone(110, 40, 0.3, 'square', 0.6); },
+  };
+
+  function toggleMute() {
+    muted = !muted;
+    saveMuted(muted);
+    unlockAudio();
+    if (!muted) tone(660, 660, 0.06, 'square', 0.4);   // a little blip so you know sound is on
+  }
+
+
+  // =====================================================================
   //  INPUT
   //  One "action" button: Space, Up arrow, a click, or a tap anywhere.
+  //  Pressing starts a jump; holding it makes the jump higher.
+  //  M (or the speaker button) turns sound on and off.
   // =====================================================================
-  function onAction() {
+  function onPress() {
+    jumpHeld = true;
+    unlockAudio();
     if (state === STATE.START) {
       resetGame();
       state = STATE.PLAYING;
-      jump();                                  // the first tap also jumps, so it feels responsive
+      tryJump();                               // the first tap also jumps, so it feels responsive
     } else if (state === STATE.PLAYING) {
-      jump();
+      tryJump();
     } else if (state === STATE.GAME_OVER && gameOverTime >= RESTART_DELAY) {
       resetGame();
       state = STATE.PLAYING;
     }
   }
 
+  function onRelease() {
+    jumpHeld = false;                          // letting go makes gravity pull harder: a shorter jump
+  }
+
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Space' || event.code === 'ArrowUp') {
       event.preventDefault();                  // stop the page from scrolling
-      if (!event.repeat) onAction();           // ignore auto-repeat when a key is held
+      if (!event.repeat) onPress();            // ignore auto-repeat when a key is held
+    } else if (event.code === 'KeyM') {
+      toggleMute();
     }
+  });
+  window.addEventListener('keyup', (event) => {
+    if (event.code === 'Space' || event.code === 'ArrowUp') onRelease();
   });
 
   // "pointerdown" covers mouse clicks and finger taps. It fires the moment
   // a finger touches the screen, which feels quicker than "click" on phones.
   window.addEventListener('pointerdown', (event) => {
     event.preventDefault();
-    onAction();
+    if (isOnMuteButton(event)) toggleMute();
+    else onPress();
   });
+  window.addEventListener('pointerup', onRelease);
+  window.addEventListener('pointercancel', onRelease);
   // Stop long-press menus and double-tap zoom on phones.
   window.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
 
+  // Was this tap on the speaker button? Converts screen position to game pixels.
+  function isOnMuteButton(event) {
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width * GAME_WIDTH;
+    const y = (event.clientY - rect.top) / rect.height * GAME_HEIGHT;
+    const pad = 4;                             // a little extra room so it's easy to hit with a thumb
+    const b = MUTE_BUTTON;
+    return x >= b.x - pad && x <= b.x + b.size + pad && y >= b.y - pad && y <= b.y + b.size + pad;
+  }
+
+  // Jump now if Dex is on the ground; otherwise remember the tap for a moment
+  // ("jump buffering"), so a slightly-too-early tap still works when he lands.
+  function tryJump() {
+    if (player.onGround) jump();
+    else jumpBufferTime = JUMP_BUFFER_TIME;
+  }
+
   function jump() {
-    if (player.onGround) {                     // only jump when standing on the ground
-      player.velocityY = -JUMP_VELOCITY;       // negative = up (screen y grows downward)
-      player.onGround = false;
-    }
+    player.velocityY = -JUMP_VELOCITY;         // negative = up (screen y grows downward)
+    player.onGround = false;
+    player.squash = SQUASH_AMOUNT;             // stretch tall on takeoff
+    jumpBufferTime = 0;
+    spawnDust(3);
+    sounds.jump();
   }
 
 
   // =====================================================================
   //  OBSTACLES
   //  Two kinds: stone pillars (built from 8x8 bricks) and pink time
-  //  crystals. To make every gap clearable, we work out how long a jump
-  //  stays in the air and never place obstacles closer than that.
+  //  crystals. To make every gap clearable, we work out how long a full
+  //  jump stays in the air and never place obstacles closer than that.
   // =====================================================================
   function jumpAirTime() {
-    return (2 * JUMP_VELOCITY) / GRAVITY;      // time up + time down
+    const timeUp = JUMP_VELOCITY / GRAVITY;
+    const height = (JUMP_VELOCITY * JUMP_VELOCITY) / (2 * GRAVITY);
+    const timeDown = Math.sqrt((2 * height) / (GRAVITY * FALL_GRAVITY));
+    return timeUp + timeDown;
   }
 
   function spawnObstacle() {
@@ -426,16 +566,82 @@
 
 
   // =====================================================================
+  //  PARTICLES
+  //  Tiny squares that fly out, fade and disappear: dust when Dex runs
+  //  and lands, sparks when he gets hit.
+  // =====================================================================
+  function spawnDust(count) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: PLAYER_X + HERO_W / 2 + randomBetween(-4, 4), y: GROUND_Y - 1,
+        vx: randomBetween(-30, 30), vy: randomBetween(-30, -8),
+        age: 0, life: randomBetween(0.25, 0.45), size: randomInt(1, 2),
+        color: COLORS.dust, gravity: 60, scrolls: true,
+      });
+    }
+  }
+
+  function spawnRunPuff() {
+    particles.push({
+      x: PLAYER_X + 3, y: GROUND_Y - 1, vx: -10, vy: randomBetween(-14, -6),
+      age: 0, life: 0.3, size: 1, color: COLORS.dust, gravity: 20, scrolls: true,
+    });
+  }
+
+  function spawnHitBurst() {
+    const colors = [COLORS.crystal, COLORS.accent, COLORS.text, COLORS.crystalLight];
+    for (let i = 0; i < 16; i++) {
+      particles.push({
+        x: PLAYER_X + HERO_W / 2, y: player.y + HERO_H / 2,
+        vx: randomBetween(-110, 110), vy: randomBetween(-150, -30),
+        age: 0, life: randomBetween(0.6, 0.9), size: randomInt(1, 2),
+        color: colors[i % colors.length], gravity: 400, scrolls: false,
+      });
+    }
+  }
+
+  function updateParticles(dt) {
+    for (const p of particles) {
+      p.age += dt;
+      p.vy += p.gravity * dt;
+      const worldShift = p.scrolls && state === STATE.PLAYING ? speed : 0;   // dust stays put on the moving ground
+      p.x += (p.vx - worldShift) * dt;
+      p.y += p.vy * dt;
+      if (p.y > GROUND_Y - 1) { p.y = GROUND_Y - 1; p.vy = 0; p.vx *= 0.5; }   // settle on the ground
+    }
+    particles = particles.filter((p) => p.age < p.life);
+  }
+
+
+  // =====================================================================
   //  UPDATE: move everything forward by "dt" seconds.
   //  Every movement is multiplied by dt, which is what makes the game run
   //  at the same speed on 60Hz, 120Hz, or any other screen.
   // =====================================================================
   function update(dt) {
     clock += dt;
-    if (state === STATE.GAME_OVER) { gameOverTime += dt; return; }
+
+    // Hit-stop: right after a crash, freeze everything for a split second.
+    if (state === STATE.GAME_OVER && gameOverTime < HIT_STOP_TIME) {
+      gameOverTime += dt;
+      return;
+    }
+
+    updateParticles(dt);
+    shakeTime      = Math.max(0, shakeTime - dt);
+    flashTime      = Math.max(0, flashTime - dt);
+    milestoneFlash = Math.max(0, milestoneFlash - dt);
+    // Squash and stretch spring back toward 0 (Dex's normal shape).
+    player.squash += (0 - player.squash) * Math.min(1, SQUASH_RECOVER * dt);
+
+    if (state === STATE.GAME_OVER) {
+      gameOverTime += dt;
+      dexLineTime += dt;
+      return;
+    }
     if (state !== STATE.PLAYING) {
       dexLineTime += dt;
-      if (dexLineTime > BUBBLE_LINE_TIME) { dexLine = pickDexLine(dexLine); dexLineTime = 0; }
+      if (dexLineTime > BUBBLE_LINE_TIME) { dexLine = pickLine(DEX_LINES, dexLine); dexLineTime = 0; }
       distance += START_SPEED * 0.5 * dt;      // gentle scrolling behind the title screen
       return;
     }
@@ -444,12 +650,40 @@
     distance += speed * dt;
 
     // Hero physics: gravity changes velocity, velocity changes position.
-    player.velocityY += GRAVITY * dt;
+    // Gravity is stronger on the way down, and stronger on the way up once
+    // you let go. That's what makes tap = small hop, hold = big jump.
+    let gravity = GRAVITY;
+    if (player.velocityY > 0) gravity *= FALL_GRAVITY;
+    else if (!jumpHeld) gravity *= SHORT_HOP_GRAVITY;
+    player.velocityY += gravity * dt;
     player.y += player.velocityY * dt;
-    if (player.y >= GROUND_Y - HERO_H) {       // landed
+
+    jumpBufferTime = Math.max(0, jumpBufferTime - dt);
+    if (player.y >= GROUND_Y - HERO_H) {       // touching the ground
+      const justLanded = !player.onGround;
       player.y = GROUND_Y - HERO_H;
       player.velocityY = 0;
       player.onGround = true;
+      if (justLanded) {
+        player.squash = -SQUASH_AMOUNT;        // squash flat on landing
+        spawnDust(DUST_PER_LANDING);
+        sounds.land();
+        if (jumpBufferTime > 0) jump();        // that early tap counts now
+      }
+    }
+
+    // A little dust behind Dex's feet while he runs.
+    if (player.onGround) {
+      runDustTimer -= dt;
+      if (runDustTimer <= 0) { spawnRunPuff(); runDustTimer = RUN_DUST_EVERY; }
+    }
+
+    // Celebrate every MILESTONE_EVERY points.
+    const milestone = Math.floor(currentScore() / MILESTONE_EVERY);
+    if (milestone > lastMilestone) {
+      lastMilestone = milestone;
+      milestoneFlash = 0.6;
+      sounds.milestone();
     }
 
     spawnTimer -= dt;
@@ -476,6 +710,12 @@
   function endGame() {
     state = STATE.GAME_OVER;
     gameOverTime = 0;
+    shakeTime = SHAKE_TIME;
+    flashTime = FLASH_TIME;
+    spawnHitBurst();
+    sounds.hit();
+    dexLine = pickLine(DEX_GAME_OVER_LINES);
+    dexLineTime = 0;
     const score = currentScore();
     if (score > bestScore) {
       bestScore = score;
@@ -491,12 +731,31 @@
   //  "parallax", and it gives the flat world a sense of depth.
   // =====================================================================
   function draw() {
+    g.fillStyle = COLORS.textShadow;           // behind everything, in case the shake shows an edge
+    g.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+    // Screen shake: nudge the whole world a few random pixels, less and less as it fades.
+    g.save();
+    if (shakeTime > 0) {
+      const s = Math.ceil(SHAKE_STRENGTH * (shakeTime / SHAKE_TIME));
+      g.translate(randomInt(-s, s), randomInt(-s, s));
+    }
     drawSky();
     drawHills(farHills,  COLORS.farHills,  0.15);
     drawHills(nearHills, COLORS.nearHills, 0.4);
     drawGround();
     for (const o of obstacles) drawObstacle(o);
+    drawParticles();
     drawHero();
+    g.restore();
+
+    if (flashTime > 0) {                       // white flash on impact
+      g.globalAlpha = (flashTime / FLASH_TIME) * 0.6;
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+      g.globalAlpha = 1;
+    }
+
     drawUI();
 
     // Copy the small screen onto the real canvas, scaled up with sharp pixels.
@@ -590,39 +849,79 @@
     }
   }
 
+  function drawParticles() {
+    for (const p of particles) {
+      g.globalAlpha = 1 - p.age / p.life;      // fade out as it gets older
+      g.fillStyle = p.color;
+      g.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+    }
+    g.globalAlpha = 1;
+  }
+
   function drawHero() {
     let sprite;
     if (!player.onGround) sprite = heroSprites.jump;
     else if (state === STATE.PLAYING || state === STATE.START) {
       sprite = heroSprites.run[Math.floor(distance * RUN_ANIM_SPEED) % 2];
     } else sprite = heroSprites.run[0];
-    g.drawImage(sprite, PLAYER_X, Math.round(player.y));
+
+    // Squash and stretch: taller and thinner when squash > 0, shorter and wider when < 0.
+    // His feet stay planted at the same spot.
+    const w = Math.round(HERO_W * (1 - player.squash * 0.5));
+    const h = Math.round(HERO_H * (1 + player.squash));
+    const x = PLAYER_X + Math.round((HERO_W - w) / 2);
+    const y = Math.round(player.y) + HERO_H - h;
+    g.drawImage(sprite, x, y, w, h);
   }
 
   function drawUI() {
+    drawMuteButton();
     if (state === STATE.START) {
       dimScreen();
+      drawMuteButton();
       drawText(GAME_TITLE, GAME_WIDTH / 2, 26, 16, COLORS.accent2, 'center');
       drawText('A TIME-BENDING RUN WITH ' + HERO_NAME, GAME_WIDTH / 2, 50, 8, COLORS.text, 'center');
       if (blink()) drawText('PRESS SPACE OR TAP TO START', GAME_WIDTH / 2, 70, 8, COLORS.accent, 'center');
       drawText('BEST ' + pad(bestScore), GAME_WIDTH / 2, 84, 8, COLORS.text, 'center');
+      drawText('TAP TO HOP - HOLD TO JUMP HIGH', GAME_WIDTH / 2, 162, 8, COLORS.pillarLight, 'center');
       drawBubble(dexLine);
     } else if (state === STATE.PLAYING) {
-      drawText(pad(currentScore()), GAME_WIDTH - 8, 8, 8, COLORS.text, 'right');
+      // The score flashes teal for a moment at each milestone.
+      const flashing = milestoneFlash > 0 && Math.floor(clock * 12) % 2 === 0;
+      drawText(pad(currentScore()), GAME_WIDTH - 8, 8, 8, flashing ? COLORS.accent : COLORS.text, 'right');
       drawText('HI ' + pad(bestScore), GAME_WIDTH - 8, 20, 8, COLORS.pillarLight, 'right');
-    } else if (state === STATE.GAME_OVER) {
+    } else if (state === STATE.GAME_OVER && gameOverTime >= HIT_STOP_TIME) {
       dimScreen();
-      drawText('GAME OVER', GAME_WIDTH / 2, 40, 16, COLORS.accent2, 'center');
-      drawText('SCORE ' + pad(currentScore()), GAME_WIDTH / 2, 70, 8, COLORS.text, 'center');
-      drawText('BEST  ' + pad(bestScore), GAME_WIDTH / 2, 84, 8, COLORS.text, 'center');
-      if (newBest) drawText('NEW BEST!', GAME_WIDTH / 2, 100, 8, COLORS.accent, 'center');
+      drawMuteButton();
+      drawText('GAME OVER', GAME_WIDTH / 2, 20, 16, COLORS.accent2, 'center');
+      drawText('SCORE ' + pad(currentScore()), GAME_WIDTH / 2, 44, 8, COLORS.text, 'center');
+      drawText('BEST  ' + pad(bestScore), GAME_WIDTH / 2, 56, 8, COLORS.text, 'center');
+      if (newBest) drawText('NEW BEST!', GAME_WIDTH / 2, 70, 8, COLORS.accent, 'center');
       if (gameOverTime >= RESTART_DELAY && blink()) {
-        drawText('PRESS SPACE OR TAP TO RESTART', GAME_WIDTH / 2, 124, 8, COLORS.accent, 'center');
+        drawText('PRESS SPACE OR TAP TO RESTART', GAME_WIDTH / 2, 86, 8, COLORS.accent, 'center');
       }
+      drawBubble(dexLine);
     }
   }
 
-  // Dex's speech bubble: a white pixel box with a little tail pointing at him.
+  // A tiny pixel speaker in the corner. Tap it (or press M) to mute.
+  function drawMuteButton() {
+    const { x, y } = MUTE_BUTTON;
+    g.fillStyle = COLORS.textShadow;
+    g.fillRect(x - 1, y - 1, 14, 14);
+    g.fillStyle = muted ? COLORS.pillarLight : COLORS.text;
+    g.fillRect(x + 1, y + 4, 3, 4);            // speaker box
+    g.fillRect(x + 4, y + 3, 1, 6);            // speaker cone
+    g.fillRect(x + 5, y + 2, 1, 8);
+    if (muted) {                               // an X when sound is off
+      for (let i = 0; i < 4; i++) { g.fillRect(x + 7 + i, y + 4 + i, 1, 1); g.fillRect(x + 10 - i, y + 4 + i, 1, 1); }
+    } else {                                   // sound waves when it's on
+      g.fillRect(x + 7, y + 5, 1, 2);
+      g.fillRect(x + 9, y + 3, 1, 6);
+    }
+  }
+
+  // Dex's speech bubble: a cream pixel box with a little tail pointing at him.
   // It pops in shortly after each new line and gently bobs up and down.
   function drawBubble(text) {
     if (dexLineTime < 0.3) return;                         // short pause before he talks
