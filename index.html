@@ -124,6 +124,22 @@
   const HIGH_GEM_SCORE        = 600;   // from here, rare gems float high: only a full, held jump reaches them
   const FLOATING_ROW_SCORE    = 700;   // from here, some gem rows float at hop height instead of on the ground
 
+  // --- Special abilities: one per runner ---
+  // Each ability is ready when a run starts. Using it starts a timer; when that
+  // runs out, it recharges and can be used again.
+  const SLOW_TIME       = 3;     // Dex: seconds of slow motion
+  const SLOW_RECHARGE   = 12;    //      seconds until he can do it again
+  const SLOW_SCALE      = 0.5;   //      how fast the world runs meanwhile (0.5 = half speed)
+  const SLOW_EASE_OUT   = 0.5;   //      the last moments speed back up smoothly instead of snapping
+  const MAGNET_TIME     = 6;     // Liz: seconds the magnet stays on
+  const MAGNET_RECHARGE = 10;
+  const MAGNET_RANGE    = 130;   //      how far away (in pixels) gems get pulled in from
+  const MAGNET_PULL     = 200;   //      how fast gems fly to her, on top of the world's speed
+  const MAGNET_BONUS    = 2;     //      gems she pulls in are worth this many times more
+  const SMASH_TIME      = 3;     // Sven: seconds he has to run into something before the swing is wasted
+  const SMASH_RECHARGE  = 12;
+  const SMASH_GRACE     = 0.35;  //      after the hit, anything right behind it breaks too, so pairs stay fair
+
   // --- Score ---
   const SCORE_PER_PIXEL = 0.25; // 4 pixels travelled = 1 point
   const MILESTONE_EVERY = 100;  // points between "ding!" celebrations
@@ -158,14 +174,15 @@
   const BUBBLE_LINE_TIME = 5;   // seconds before the runner says something new on the start screen
 
   // Tap areas, in game pixels: { x, y, w, h }
+  const ABILITY_BUTTON = { x: 4,  y: 154, w: 22,  h: 22 };   // the runner's ability, bottom left
   const MUTE_BUTTON   = { x: 6,   y: 6,   w: 12,  h: 12 };   // speaker, top left
   const BACK_TO_CARDS = { x: 202, y: 6,   w: 112, h: 13 };   // "SWITCH RUNNER" on the start screen, top right
 
   // --- "Choose your runner" cards ---
-  const CARD_W      = 92;      // size of each card
-  const CARD_H      = 128;
-  const CARD_TOP    = 30;      // how far down the cards start
-  const CARD_GAP    = 10;      // space between cards
+  const CARD_W      = 100;     // size of each card
+  const CARD_H      = 134;
+  const CARD_TOP    = 28;      // how far down the cards start
+  const CARD_GAP    = 6;       // space between cards
   const CARD_SCALE  = 3;       // runners are drawn 3x bigger on their cards
   const RUNNERS_BUTTON = { x: 104, y: 157, w: 112, h: 15 };  // "SWITCH RUNNER" on the game over screen
 
@@ -245,6 +262,9 @@
   ];
   const WORLD_BANNER_TIME = 2.5;   // seconds the new world's name stays on screen
 
+  // Is this a touch screen? Decides whether hints say "tap" or "press".
+  const TOUCH_SCREEN = window.matchMedia('(pointer: coarse)').matches;
+
   const FONT = '"Press Start 2P", monospace';
   const BEST_SCORE_KEY = 'chronoDash.bestScore';   // names used to save things in the browser
   const MUTED_KEY      = 'chronoDash.muted';
@@ -284,11 +304,62 @@
     '............',
   ];
 
+  // Ability icons, 12 x 12. "w" is cream, "c" is the ability's own color.
+  const ICON_CLOCK = [
+    '....wwww....',
+    '..ww....ww..',
+    '.w...cc...w.',
+    '.w...cc...w.',
+    'w....cc....w',
+    'w....cc....w',
+    'w....ccccc.w',
+    'w....ccccc.w',
+    '.w........w.',
+    '.w........w.',
+    '..ww....ww..',
+    '....wwww....',
+  ];
+  const ICON_MAGNET = [
+    '............',
+    'wwww....wwww',
+    'wwww....wwww',
+    'wwww....wwww',
+    'cccc....cccc',
+    'cccc....cccc',
+    'cccc....cccc',
+    'ccccc..ccccc',
+    'cccccccccccc',
+    '.cccccccccc.',
+    '..cccccccc..',
+    '............',
+  ];
+  const ICON_HAMMER = [
+    'wwccccccccww',
+    'wwccccccccww',
+    'wwccccccccww',
+    'wwccccccccww',
+    'wwccccccccww',
+    '.....ww.....',
+    '.....ww.....',
+    '.....ww.....',
+    '.....ww.....',
+    '.....ww.....',
+    '....wwww....',
+    '....wwww....',
+  ];
+
+  // Each runner's "ability" says what it's called, how it's described on their card,
+  // what they shout when they use it, and its timers. "type" is what the code checks.
   const RUNNERS = [
     {
       name: 'DEX',
       tagline: 'CALM. CONFIDENT. ON TIME.',
       cardLine: '"Relax. I\'ve got time."',        // the voice line on their card
+      ability: {
+        type: 'slow', name: 'SLOW TIME', cardText: ['SLOWS DOWN', 'THE WORLD'],
+        shout: 'NO RUSH.', time: SLOW_TIME, recharge: SLOW_RECHARGE,
+        icon: ICON_CLOCK, iconColor: '#3df2d8',
+      },
       color: '#a77bff',                       // used for his name label
       palette: {
         k: '#140a26',  // outline
@@ -341,6 +412,11 @@
       name: 'LIZ',
       tagline: 'BUBBLY. BOUNCY. UNSTOPPABLE.',
       cardLine: '"Ready, set, SPARKLE!"',
+      ability: {
+        type: 'magnet', name: 'GEM MAGNET', cardText: ['PULLS IN', 'NEARBY GEMS'],
+        shout: 'COME TO LIZ!', time: MAGNET_TIME, recharge: MAGNET_RECHARGE,
+        icon: ICON_MAGNET, iconColor: '#ff5cb8',
+      },
       color: '#7fd8ff',
       palette: {
         k: '#140a26',  // outline
@@ -390,6 +466,11 @@
       name: 'SVEN',
       tagline: 'FIERCE. ORANGE. UNUSUAL.',
       cardLine: '"My hammer is named Gerald."',
+      ability: {
+        type: 'smash', name: 'SMASH', cardText: ['BREAKS ONE', 'OBSTACLE'],
+        shout: 'GERALD, GO!', time: SMASH_TIME, recharge: SMASH_RECHARGE,
+        icon: ICON_HAMMER, iconColor: '#ff9a3d',
+      },
       color: '#ff9a3d',
       palette: {
         k: '#140a26',  // outline
@@ -510,6 +591,7 @@
             makeSprite(runner.top.concat(LEGS_RUN_2), runner.palette)],
       jump: makeSprite(runner.top.concat(LEGS_JUMP), runner.palette),
     };
+    runner.ability.sprite = makeSprite(runner.ability.icon, { w: '#fff3c4', c: runner.ability.iconColor });
   }
   const batSprites = [makeSprite(BAT_WINGS_UP, BAT_PALETTE), makeSprite(BAT_WINGS_DOWN, BAT_PALETTE)];
   const gemSprite = makeSprite(GEM_ART, GEM_PALETTE);
@@ -564,7 +646,12 @@
   let bestScore = loadBestScore();
   let newBest = false;
 
+  let abilityTime = 0;     // seconds of the ability left. Above 0 = it's on right now.
+  let rechargeTime = 0;    // seconds until the ability can be used again
+  let hasSmashed = false;  // has Sven's current swing hit something yet?
+
   let jumpHeld = false;    // is the jump button being held down right now?
+  let jumpPointer = null;  // which finger is holding the jump (the other one may be on the ability button)
   let jumpBufferTime = 0;  // counts down after an early tap; if the runner lands before 0, they jump
   let runDustTimer = 0;    // counts down to the next running dust puff
   let lastMilestone = 0;   // how many "ding!"s this run has had
@@ -607,6 +694,9 @@
     gemRowTimer = 1.6;
     gameOverTime = 0;
     newBest = false;
+    abilityTime = 0;
+    rechargeTime = 0;      // every run starts with the ability ready
+    hasSmashed = false;
     jumpBufferTime = 0;
     lastMilestone = 0;
     milestoneFlash = 0;
@@ -733,6 +823,12 @@
     select:    () => tone(520, 780, 0.07, 'square', 0.4),
     pick:      () => { tone(520, 520, 0.08, 'square', 0.4); tone(780, 780, 0.08, 'square', 0.4, 0.08); tone(1040, 1040, 0.16, 'square', 0.4, 0.16); },
     rareGem:   () => { tone(1320, 1320, 0.05, 'square', 0.35); tone(1760, 1760, 0.05, 'square', 0.35, 0.05); tone(2640, 2640, 0.12, 'square', 0.3, 0.1); },
+    slow:      () => tone(880, 110, 0.5, 'triangle', 0.9),                      // slides down, like a tape slowing
+    magnet:    () => { [660, 880, 1320].forEach((f, i) => tone(f, f * 1.3, 0.1, 'triangle', 0.7, i * 0.06)); },
+    smash:     () => tone(140, 420, 0.18, 'sawtooth', 0.45),                    // Gerald winding up
+    shatter:   () => { tone(220, 40, 0.25, 'sawtooth', 0.8); tone(900, 120, 0.12, 'square', 0.4); },
+    ready:     () => tone(880, 1175, 0.1, 'triangle', 0.5),
+    notReady:  () => tone(150, 120, 0.07, 'square', 0.3),
     newWorld:  () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.14, 'square', 0.4, i * 0.1)); },
   };
 
@@ -799,7 +895,7 @@
   // little ahead keeps the beat steady even if the game stutters.
   function scheduleMusic() {
     if (!audio || audio.state !== 'running') return;
-    const stepTime = 60 / world().music.bpm / 4;
+    const stepTime = 60 / world().music.bpm / 4 / timeScale();   // the music slows down with Dex's ability
     if (music.nextTime < audio.currentTime - 0.2) music.nextTime = audio.currentTime;   // catch up after a pause
     while (music.nextTime < audio.currentTime + 0.12) {
       playMusicStep(music.step, music.nextTime, stepTime);
@@ -865,6 +961,8 @@
   //  One "action" button: Space, Up arrow, a click, or a tap anywhere.
   //  Pressing starts a jump; holding it makes the jump higher.
   //  On the cards screen: tap a card, or Left/Right then Space/Enter.
+  //  While running, the button in the bottom left (or X, or Down arrow)
+  //  uses the runner's special ability.
   //  M (or the speaker button) turns sound on and off.
   // =====================================================================
   function onPress() {
@@ -933,6 +1031,9 @@
       changeRunner(1);
     } else if (event.code === 'Enter' && !event.repeat) {
       onPress();
+    } else if (event.code === 'KeyX' || event.code === 'ArrowDown') {
+      event.preventDefault();
+      if (!event.repeat && state === STATE.PLAYING) useAbility();
     } else if (event.code === 'KeyM') {
       toggleMute();
     }
@@ -950,10 +1051,16 @@
     else if (state === STATE.SELECT) { unlockAudio(); const i = cardAt(p); if (i >= 0) chooseRunner(i); }
     else if (state === STATE.START && inside(p, BACK_TO_CARDS)) { unlockAudio(); goToCards(); }
     else if (state === STATE.GAME_OVER && gameOverTime >= RESTART_DELAY && inside(p, RUNNERS_BUTTON)) { unlockAudio(); goToCards(); }
-    else onPress();
+    else if (state === STATE.PLAYING && onAbilityButton(p)) { unlockAudio(); useAbility(); }
+    else { jumpPointer = event.pointerId; onPress(); }
   });
-  window.addEventListener('pointerup', onRelease);
-  window.addEventListener('pointercancel', onRelease);
+  // Only the finger that started the jump can end it. Without this check, tapping
+  // the ability with your other thumb would cut your jump short.
+  function onPointerEnd(event) {
+    if (event.pointerId === jumpPointer) { jumpPointer = null; onRelease(); }
+  }
+  window.addEventListener('pointerup', onPointerEnd);
+  window.addEventListener('pointercancel', onPointerEnd);
   // Stop long-press menus and double-tap zoom on phones.
   window.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('touchend', (e) => e.preventDefault(), { passive: false });
@@ -970,6 +1077,13 @@
   // Is a point inside a tap area? A little extra room makes it easy to hit with a thumb.
   function inside(p, area, pad = 4) {
     return p.x >= area.x - pad && p.x <= area.x + area.w + pad && p.y >= area.y - pad && p.y <= area.y + area.h + pad;
+  }
+
+  // The ability button is hit in a hurry, so its tap area is bigger than its drawing.
+  // It also reaches past the left edge, into the empty strip beside the game on wide phones.
+  function onAbilityButton(p) {
+    const b = ABILITY_BUTTON;
+    return p.x <= b.x + b.w + 8 && p.y >= b.y - 6 && p.y <= b.y + b.h + 10;
   }
 
   // Where card number i sits on screen. The three cards are centered as a group.
@@ -999,6 +1113,72 @@
     jumpBufferTime = 0;
     spawnDust(3);
     sounds.jump();
+  }
+
+
+  // =====================================================================
+  //  SPECIAL ABILITIES
+  //  Dex slows time, Liz pulls in gems, Sven smashes one obstacle.
+  //  They share one pattern: ready -> on (abilityTime counts down) ->
+  //  recharging (rechargeTime counts down) -> ready again.
+  // =====================================================================
+  function abilityOn(type) { return state === STATE.PLAYING && abilityTime > 0 && runner().ability.type === type; }
+  function abilityReady()  { return abilityTime <= 0 && rechargeTime <= 0; }
+
+  function useAbility() {
+    if (!abilityReady()) {
+      if (abilityTime <= 0) sounds.notReady();
+      return;
+    }
+    const ability = runner().ability;
+    abilityTime = ability.time;
+    hasSmashed = false;
+    sounds[ability.type]();                    // each ability type has a sound with the same name
+    spawnRing(PLAYER_X + HERO_W / 2, player.y + HERO_H / 2, ability.iconColor);
+  }
+
+  function updateAbility(dt) {
+    if (abilityTime > 0) {
+      abilityTime -= dt;
+      if (abilityTime <= 0) { abilityTime = 0; rechargeTime = runner().ability.recharge; }
+    } else if (rechargeTime > 0) {
+      rechargeTime -= dt;
+      if (rechargeTime <= 0) { rechargeTime = 0; sounds.ready(); }
+    }
+  }
+
+  // Dex: how fast the world runs. 1 = normal. Near the end it eases back up to 1.
+  function timeScale() {
+    if (!abilityOn('slow')) return 1;
+    const ease = Math.min(1, abilityTime / SLOW_EASE_OUT);
+    return 1 - (1 - SLOW_SCALE) * ease;
+  }
+
+  // Liz: gems in range fly toward her. Once a gem is caught by the magnet it keeps coming.
+  function pullGems(dt) {
+    const on = abilityOn('magnet');
+    const cx = PLAYER_X + HERO_W / 2, cy = player.y + HERO_H / 2;
+    for (const gem of gems) {
+      const dx = cx - (gem.x + GEM_SIZE / 2), dy = cy - (gem.y + GEM_SIZE / 2);
+      const away = Math.hypot(dx, dy);         // straight-line distance to her
+      if (on && away < MAGNET_RANGE) gem.pulled = true;
+      if (!gem.pulled || away === 0) continue;
+      const step = Math.min(away, (speed + MAGNET_PULL) * dt);
+      gem.x += (dx / away) * step;
+      gem.y += (dy / away) * step;
+    }
+  }
+
+  // Sven: break an obstacle instead of crashing into it.
+  function smashObstacle(o) {
+    o.smashed = true;
+    if (!hasSmashed) {                         // the first hit uses up the swing, apart from a short grace time
+      hasSmashed = true;
+      abilityTime = SMASH_GRACE;
+    }
+    shakeTime = SHAKE_TIME * 0.6;
+    spawnRubble(o);
+    sounds.shatter();
   }
 
 
@@ -1143,6 +1323,34 @@
     }
   }
 
+  // A ring that bursts outward from the runner when they use their ability.
+  function spawnRing(x, y, color) {
+    for (let i = 0; i < 20; i++) {
+      const angle = (i / 20) * Math.PI * 2;
+      particles.push({
+        x, y, vx: Math.cos(angle) * 90, vy: Math.sin(angle) * 90,
+        age: 0, life: 0.4, size: 2, color, gravity: 0, scrolls: false,
+      });
+    }
+  }
+
+  // Chunks of a smashed obstacle, in its own colors, thrown forward and up.
+  function spawnRubble(o) {
+    const colors = {
+      pillar:  [COLORS.pillar, COLORS.pillarLight, COLORS.pillarDark],
+      crystal: [COLORS.crystal, COLORS.crystalLight, COLORS.crystalDark],
+      bat:     [BAT_PALETTE.g, BAT_PALETTE.y],
+    }[o.type];
+    for (let i = 0; i < 18; i++) {
+      particles.push({
+        x: o.x + Math.random() * o.width, y: o.top + Math.random() * o.height,
+        vx: randomBetween(20, 170), vy: randomBetween(-170, -30),
+        age: 0, life: randomBetween(0.5, 0.8), size: randomInt(2, 4),
+        color: colors[i % colors.length], gravity: 500, scrolls: false,
+      });
+    }
+  }
+
   function spawnHitBurst() {
     const colors = [COLORS.crystal, COLORS.accent, COLORS.text, COLORS.crystalLight];
     for (let i = 0; i < 16; i++) {
@@ -1202,6 +1410,13 @@
     if (state === STATE.GAME_OVER && gameOverTime < HIT_STOP_TIME) {
       gameOverTime += dt;
       return;
+    }
+
+    // The ability's own timers run in real seconds. Everything after this line runs in
+    // game seconds, which pass more slowly while Dex slows time.
+    if (state === STATE.PLAYING) {
+      updateAbility(dt);
+      dt *= timeScale();
     }
 
     updateParticles(dt);
@@ -1294,6 +1509,7 @@
     for (const o of obstacles) o.x -= speed * dt;
     obstacles = obstacles.filter((o) => o.x + o.width > 0);
     for (const gem of gems) gem.x -= speed * dt;
+    pullGems(dt);
 
     // The runner's collision box this frame.
     const hx = PLAYER_X + HITBOX.x, hy = player.y + HITBOX.y;
@@ -1303,7 +1519,7 @@
       if (hx < gem.x + GEM_SIZE && hx + HITBOX.w > gem.x && hy < gem.y + GEM_SIZE && hy + HITBOX.h > gem.y) {
         gem.collected = true;
         gemsCollected++;
-        gemPoints += gem.rare ? RARE_GEM_POINTS : GEM_POINTS;
+        gemPoints += (gem.rare ? RARE_GEM_POINTS : GEM_POINTS) * (gem.pulled ? MAGNET_BONUS : 1);
         spawnSparkle(gem.x + GEM_SIZE / 2, gem.y + GEM_SIZE / 2, gem.rare);
         if (gem.rare) sounds.rareGem(); else sounds.gem();
       }
@@ -1318,10 +1534,12 @@
       const oTop = o.top + (o.type === 'crystal' ? inset : 0);
       const oBottom = o.top + o.height;
       if (hx < ox + ow && hx + HITBOX.w > ox && hy < oBottom && hy + HITBOX.h > oTop) {
+        if (abilityOn('smash')) { smashObstacle(o); continue; }
         endGame();
         break;
       }
     }
+    obstacles = obstacles.filter((o) => !o.smashed);
   }
 
   function currentScore() { return Math.floor(distance * SCORE_PER_PIXEL) + gemPoints; }
@@ -1366,6 +1584,7 @@
     for (const gem of gems) drawGem(gem);
     for (const o of obstacles) drawObstacle(o);
     drawParticles();
+    if (state === STATE.PLAYING) drawAbilityEffect();
     if (state === STATE.WELCOME) drawWelcomeRunners();
     else if (state !== STATE.SELECT) drawHero();   // on the cards screen, the runners are on the cards instead
     g.restore();
@@ -1475,7 +1694,7 @@
   }
 
   function drawGem(gem) {
-    const bob = Math.round(Math.sin(clock * 4 + gem.x * 0.1));  // gems float up and down a little
+    const bob = gem.pulled ? 0 : Math.round(Math.sin(clock * 4 + gem.x * 0.1));  // gems float up and down a little
     g.drawImage(gem.rare ? rareGemSprite : gemSprite, Math.round(gem.x), Math.round(gem.y) + bob);
   }
 
@@ -1486,6 +1705,45 @@
       g.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
     }
     g.globalAlpha = 1;
+  }
+
+  // What an active ability looks like in the world. Drawn just behind the runner.
+  function drawAbilityEffect() {
+    const cx = PLAYER_X + HERO_W / 2, cy = Math.round(player.y) + HERO_H / 2;
+    if (abilityOn('slow')) {
+      // A cool teal wash over the world, plus fading copies of Dex trailing behind him.
+      const strength = Math.min(1, abilityTime / SLOW_EASE_OUT);
+      g.globalAlpha = 0.18 * strength;
+      g.fillStyle = COLORS.accent;
+      g.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+      const sprite = player.onGround ? runner().sprites.run[Math.floor(distance * RUN_ANIM_SPEED) % 2] : runner().sprites.jump;
+      for (let i = 3; i >= 1; i--) {
+        g.globalAlpha = (0.5 - i * 0.12) * strength;
+        g.drawImage(sprite, PLAYER_X - i * 6, Math.round(player.y));
+      }
+      g.globalAlpha = 1;
+    } else if (abilityOn('magnet')) {
+      // Dotted rings shrinking toward Liz.
+      g.fillStyle = runner().ability.iconColor;
+      for (let ring = 0; ring < 2; ring++) {
+        const t = (clock * 1.5 + ring / 2) % 1;                // 0 = far out, 1 = reached her
+        const radius = 34 - t * 22;
+        g.globalAlpha = t;
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2 + clock;
+          g.fillRect(Math.round(cx + Math.cos(a) * radius), Math.round(cy + Math.sin(a) * radius), 2, 2);
+        }
+      }
+      g.globalAlpha = 1;
+    } else if (abilityOn('smash') && !hasSmashed) {
+      // A flickering orange glow around Sven. It blinks faster when time is nearly up.
+      const blinkSpeed = abilityTime < 1 ? 16 : 6;
+      g.globalAlpha = Math.floor(clock * blinkSpeed) % 2 ? 0.7 : 0.35;
+      g.fillStyle = runner().ability.iconColor;
+      g.fillRect(PLAYER_X - 2, cy - 9, HERO_W + 4, 18);
+      g.fillRect(PLAYER_X, cy - 11, HERO_W, 22);
+      g.globalAlpha = 1;
+    }
   }
 
   function drawHero() {
@@ -1526,7 +1784,7 @@
       drawMuteButton();
       drawText('CHOOSE YOUR RUNNER', GAME_WIDTH / 2 + 8, 7, 16, COLORS.accent2, 'center');
       RUNNERS.forEach((r, i) => drawCard(r, i));
-      if (cardPickTime === 0 && blink()) drawText('TAP A CARD TO CHOOSE', GAME_WIDTH / 2, 166, 8, COLORS.accent, 'center');
+      if (cardPickTime === 0 && blink()) drawText('TAP A CARD TO CHOOSE', GAME_WIDTH / 2, 168, 8, COLORS.accent, 'center');
     } else if (state === STATE.START) {
       dimScreen();
       drawMuteButton();
@@ -1536,10 +1794,14 @@
       drawText('BEST ' + pad(bestScore), GAME_WIDTH / 2, 80, 8, COLORS.text, 'center');
       drawText(runner().name, PLAYER_X + HERO_W / 2, 153, 8, runner().color, 'center');
       drawButton('SWITCH RUNNER', BACK_TO_CARDS);
+      drawAbilityButton();
+      const how = TOUCH_SCREEN ? 'TAP BOTTOM LEFT' : 'PRESS X';
+      drawText(runner().ability.name + ' - ' + how, GAME_WIDTH / 2 + 24, 155, 8, runner().ability.iconColor, 'center');
       drawText('TAP TO HOP - HOLD TO JUMP HIGH', GAME_WIDTH / 2 + 24, 168, 8, COLORS.pillarLight, 'center');
       drawBubble(heroLine);
     } else if (state === STATE.PLAYING) {
       drawMuteButton();
+      drawAbilityButton();
       drawGemCount(24, 8);
       // The score flashes teal for a moment at each milestone.
       const flashing = milestoneFlash > 0 && Math.floor(clock * 12) % 2 === 0;
@@ -1567,7 +1829,7 @@
   }
 
   // One "choose your runner" card: the runner running on a little strip of
-  // ground, their name, and a voice line. The highlighted card is lifted and
+  // ground, their name, a voice line, and what their ability does. The highlighted card is lifted and
   // outlined in the runner's color; a chosen card bounces and flashes.
   function drawCard(r, i) {
     const highlighted = i === runnerIndex;
@@ -1589,7 +1851,7 @@
     }
 
     // A little strip of ground with dashes scrolling past, so they look like they're running
-    const groundY = y + 70;
+    const groundY = y + 54;
     g.fillStyle = COLORS.groundTop;
     g.fillRect(x + 6, groundY, card.w - 12, 2);
     g.fillStyle = COLORS.groundTopDk;
@@ -1599,15 +1861,22 @@
     // The runner, three times bigger, with running legs. A chosen runner jumps for joy.
     const frame = Math.floor(clock * (highlighted ? 10 : 7) + i) % 2;
     const sprite = chosen ? r.sprites.jump : r.sprites.run[frame];
-    const hop = chosen ? Math.round(Math.sin((1 - cardPickTime / CARD_PICK_TIME) * Math.PI) * 14) : 0;
+    const hop = chosen ? Math.round(Math.sin((1 - cardPickTime / CARD_PICK_TIME) * Math.PI) * 8) : 0;
     const w = HERO_W * CARD_SCALE, h = HERO_H * CARD_SCALE;
     g.drawImage(sprite, x + Math.round((card.w - w) / 2), groundY - h - hop, w, h);
 
     // Name and voice line
-    drawText(r.name, x + card.w / 2, y + 78, 16, r.color, 'center');
+    drawText(r.name, x + card.w / 2, y + 60, 16, r.color, 'center');
     g.font = `8px ${FONT}`;
-    const lines = wrapText(r.cardLine, card.w - 8);
-    lines.forEach((line, n) => drawText(line, x + card.w / 2, y + 98 + n * 10, 8, highlighted ? COLORS.text : COLORS.pillarLight, 'center'));
+    const lines = wrapText(r.cardLine, card.w - 4);
+    lines.forEach((line, n) => drawText(line, x + card.w / 2, y + 78 + n * 9, 8, highlighted ? COLORS.text : COLORS.pillarLight, 'center'));
+
+    // Their ability: a darker panel with its name and what it does, and its icon up in the corner
+    g.fillStyle = COLORS.textShadow;
+    g.fillRect(x, y + 105, card.w, card.h - 105);
+    g.drawImage(r.ability.sprite, x + 6, y + 9);
+    drawText(r.ability.name, x + card.w / 2, y + 107, 8, r.ability.iconColor, 'center');
+    r.ability.cardText.forEach((line, n) => drawText(line, x + card.w / 2, y + 116 + n * 9, 8, COLORS.text, 'center'));
 
     if (chosen && Math.floor(clock * 12) % 2 === 0) {          // a quick flash when it's picked
       g.globalAlpha = 0.25; g.fillStyle = '#ffffff'; g.fillRect(x, y, card.w, card.h); g.globalAlpha = 1;
@@ -1622,6 +1891,35 @@
     g.fillStyle = COLORS.pillarLight;
     g.fillRect(area.x, area.y, area.w, 1);
     drawText(label, area.x + area.w / 2, area.y + 4, 8, COLORS.text, 'center');
+  }
+
+  // The ability button. It drains while the ability is on, and fills back up as it recharges.
+  // Next to it: the ability's name when it's ready, or the runner's shout while it's on.
+  function drawAbilityButton() {
+    const { x, y, w, h } = ABILITY_BUTTON;
+    const ability = runner().ability;
+    const ready = abilityReady();
+    const full = abilityTime > 0 ? abilityTime / ability.time : 1 - rechargeTime / ability.recharge;   // 0 to 1
+
+    g.fillStyle = COLORS.textShadow;
+    g.fillRect(x - 1, y - 1, w + 2, h + 2);
+    g.fillStyle = '#2a1450';
+    g.fillRect(x, y, w, h);
+    const fillH = Math.round(h * full);
+    g.globalAlpha = ready ? 0.55 : 0.35;
+    g.fillStyle = ability.iconColor;
+    g.fillRect(x, y + h - fillH, w, fillH);
+    g.globalAlpha = ready || abilityTime > 0 ? 1 : 0.4;        // the icon is faded while recharging
+    g.drawImage(ability.sprite, x + 5, y + 5);
+    g.globalAlpha = 1;
+    if (ready) {                                               // a bright frame means "use me"
+      g.fillStyle = blink() ? '#ffffff' : ability.iconColor;
+      g.fillRect(x, y, w, 1); g.fillRect(x, y + h - 1, w, 1);
+      g.fillRect(x, y, 1, h); g.fillRect(x + w - 1, y, 1, h);
+    }
+    if (state !== STATE.PLAYING) return;
+    if (abilityTime > 0) drawText(ability.shout, x + w + 6, y + 8, 8, COLORS.text, 'left');
+    else if (ready) drawText(ability.name, x + w + 6, y + 8, 8, ability.iconColor, 'left');
   }
 
   function drawGemCount(x, y) {

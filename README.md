@@ -1,7 +1,7 @@
 # Chrono Dash Game
 An endless running game with a retro theme.
 
-![Choose your runner](docs/images/preview-start-screen.png)
+![Choose your runner](docs/images/09-cards-with-abilities.png)
 
 Pick a runner (calm **Dex**, bubbly **Liz** or fierce, odd **Sven**) and dash through a purple pixel-art night world. Jump the stone pillars and time crystals, stay low under the time bats, and grab gems for bonus points. The longer you last, the harder it gets, and the world changes from Twilight Ruins to Ember Canyon to Frost Peaks. It's made for phones first and works on desktop too.
 
@@ -9,6 +9,10 @@ Pick a runner (calm **Dex**, bubbly **Liz** or fierce, odd **Sven**) and dash th
 Open `index.html` in any browser. You don't need to install or build anything.
 
 - **Jump:** tap the screen, click, or press Space or the up arrow. Tap for a small hop, hold to jump higher.
+- **Special ability:** tap the button in the bottom left, or press X or the down arrow. It recharges after each use.
+  - **Dex, Slow Time:** the world runs at half speed for 3 seconds.
+  - **Liz, Gem Magnet:** pulls in nearby gems for 6 seconds, and they count double.
+  - **Sven, Smash:** breaks the next obstacle he runs into within 3 seconds.
 - **Pick a runner:** the first time you play, a welcome screen leads to three cards. Tap one, or use Left / Right and Enter. Your runner is remembered after that. Tap SWITCH RUNNER on the start or game over screen to change.
 - **Sound and music:** tap the speaker in the top left, or press M
 - On a phone, turn it sideways for the biggest view
@@ -29,8 +33,9 @@ Everything you'd want to tune is a named constant at the top of the `<script>` i
 | `START_SPEED` / `SPEED_INCREASE` / `MAX_SPEED` | How fast the world scrolls and how quickly it speeds up |
 | `SPAWN_MIN_TIME` / `SPAWN_MAX_TIME` | How often obstacles appear |
 | `CRYSTAL_CHANCE` | How many obstacles are crystals instead of pillars |
+| `SLOW_...`, `MAGNET_...`, `SMASH_...` | Each runner's ability: how long it lasts, how strong it is, and how long it takes to recharge |
 | `COLORS` | The whole palette |
-| `RUNNERS` | Each runner's pixel art, colors, and what they say |
+| `RUNNERS` | Each runner's pixel art, colors, what they say, and their ability |
 
 ## How it was built
 The [learning guide](docs/README.md) explains every checkpoint step by step, and how to go back to any of them.
@@ -38,4 +43,4 @@ The [learning guide](docs/README.md) explains every checkpoint step by step, and
 ## Credits
 Font: [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) by CodeMan38, SIL Open Font License 1.1 (embedded in `index.html`).
 
-![Gameplay](docs/images/preview-gameplay.png)
+![Gameplay](docs/images/09-dex-slow-time.png)
