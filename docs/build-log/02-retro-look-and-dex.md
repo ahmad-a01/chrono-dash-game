@@ -1,6 +1,6 @@
 # Checkpoint 2: Retro look and Dex
 
-Saved as: `checkpoint-02` · Commit: [a6e2687](https://github.com/ahmad-a01/chrono-dash-game/commit/a6e2687)
+Checkpoint branch: `checkpoint-02` · Commit: [a6e2687](https://github.com/ahmad-a01/chrono-dash-game/commit/a6e2687)
 
 The rectangles became a purple, retro pixel-art world, and the hero became **Dex**: small, confident, funny when he can be and serious when it counts. He carries a glowing staff and says a random one-liner on the start screen.
 

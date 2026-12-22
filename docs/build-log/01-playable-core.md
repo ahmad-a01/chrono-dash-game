@@ -1,6 +1,6 @@
 # Checkpoint 1: The playable core
 
-Saved as: `checkpoint-02` (this first draft was never committed on its own, so it shares a tag with checkpoint 2)
+Checkpoint branch: `checkpoint-02` (this first draft was never saved on its own, so it shares a branch with checkpoint 2)
 
 The first version was deliberately plain: a blue rectangle, red rectangle obstacles, a light background. The goal was to get the *rules* of the game right before any art. Every idea below is still in `index.html` today, just with nicer drawings on top.
 

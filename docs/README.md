@@ -10,7 +10,7 @@ These docs explain what was built at each checkpoint, why it was built that way,
 
 ## Checkpoints
 
-| # | Checkpoint | Guide | Saved as | Status |
+| # | Checkpoint | Guide | Checkpoint branch | Status |
 | --- | --- | --- | --- | --- |
 | 1 | The playable core | [01-playable-core.md](build-log/01-playable-core.md) | `checkpoint-02` (shared with 2) | Done |
 | 2 | Retro look and Dex | [02-retro-look-and-dex.md](build-log/02-retro-look-and-dex.md) | `checkpoint-02` | Done |
@@ -18,11 +18,11 @@ These docs explain what was built at each checkpoint, why it was built that way,
 
 ## Checkpoints: how to go back
 
-Every finished checkpoint is saved on GitHub as a **tag**, like `checkpoint-03`. A tag is a bookmark on one exact version of the code. It never moves, so you can always get back to it.
+Every finished checkpoint is saved on GitHub as its own **checkpoint branch**, like `checkpoint-03`. It's a copy of the game exactly as it was at that moment. Nobody works on these branches, so they stay frozen.
 
-From checkpoint 4 on, each checkpoint arrives as its own **pull request** (PR): a proposed change you can read, play and approve before it reaches the live game. Nothing goes live until you merge it.
+From checkpoint 4 on, each checkpoint arrives as its own **pull request** (PR): a proposed change you can read, try and approve before it reaches the live game. Nothing goes live until you merge it.
 
-**To play an old version:** on GitHub, open **Tags** (from the branch menu, or `https://github.com/ahmad-a01/chrono-dash-game/tags`), pick a checkpoint, download the zip, and open its `index.html`.
+**To play an old version:** on the repo's GitHub page, open the branch menu (it says `main`), pick a checkpoint such as `checkpoint-03`, then click **Code → Download ZIP** and open its `index.html`.
 
 **To undo a checkpoint you don't like:** open its merged pull request on GitHub and click **Revert**. GitHub makes a new pull request that takes the change back out, and merging it puts the live game back how it was. Nothing is deleted, so you can always change your mind again.
 

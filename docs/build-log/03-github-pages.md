@@ -1,6 +1,6 @@
 # Checkpoint 3: Playable on the web
 
-Saved as: `checkpoint-03` · Commit: [298407f](https://github.com/ahmad-a01/chrono-dash-game/commit/298407f)
+Checkpoint branch: `checkpoint-03` · Commit: [298407f](https://github.com/ahmad-a01/chrono-dash-game/commit/298407f)
 
 The game now lives on GitHub and is published at **https://ahmad-a01.github.io/chrono-dash-game/**, so it can be played on any phone without copying files around.
 
@@ -30,7 +30,7 @@ Pages was switched on *after* the last push, and it only builds when something n
 - A **commit** is a saved snapshot of the files, with a message saying what changed.
 - A **branch** is a separate line of commits where you can try things without touching `main`.
 - A **pull request** asks to bring a branch's changes into `main`, with a page to review them first.
-- A **tag** is a permanent bookmark on one commit, like `checkpoint-03`.
+- A **checkpoint branch**, like `checkpoint-03`, is a branch nobody works on, kept as a frozen copy of one version.
 
 ### Jekyll and `.nojekyll`
 
@@ -40,4 +40,4 @@ By default Pages runs a tool called Jekyll that turns Markdown into websites. We
 
 1. On your phone, open the link, then use Share → **Add to Home Screen**. It opens full screen like an app.
 2. On GitHub, click the **Actions** tab and find the "pages build and deployment" runs. Each one is a publish.
-3. Click **Tags** in the repo and download `checkpoint-03` as a zip. That's exactly this version, forever.
+3. In the repo's branch menu, pick `checkpoint-03`, then **Code → Download ZIP**. That's exactly this version.

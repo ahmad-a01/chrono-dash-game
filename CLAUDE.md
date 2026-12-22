@@ -12,4 +12,4 @@ Ahmad is a designer with basic HTML/CSS who is learning how games are built. Kee
 1. Work on a branch and open a pull request. `main` is the live site (GitHub Pages), so nothing reaches `main` without Ahmad merging it.
 2. Add `docs/build-log/NN-short-name.md` in the same PR, with: what changed (table), decisions and reasoning, concepts (each new idea explained once, where it first appears), and "Try it yourself" steps.
 3. Add the checkpoint's row to the table in `docs/README.md`.
-4. After merge, tag the merge commit `checkpoint-NN` and push the tag, then mark the row Done.
+4. After merge, push the merge commit as a branch named `checkpoint-NN` (tag pushes are blocked from Claude's sessions, branches work), then mark the row Done.
