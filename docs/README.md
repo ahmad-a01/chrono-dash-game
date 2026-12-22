@@ -15,7 +15,7 @@ These docs explain what was built at each checkpoint, why it was built that way,
 | 1 | The playable core | [01-playable-core.md](build-log/01-playable-core.md) | `checkpoint-02` (shared with 2) | Done |
 | 2 | Retro look and Dex | [02-retro-look-and-dex.md](build-log/02-retro-look-and-dex.md) | `checkpoint-02` | Done |
 | 3 | Playable on the web | [03-github-pages.md](build-log/03-github-pages.md) | `checkpoint-03` | Done |
-| 4 | Game feel | [04-game-feel.md](build-log/04-game-feel.md) | `checkpoint-04` | In review |
+| 4 | Game feel | [04-game-feel.md](build-log/04-game-feel.md) | `checkpoint-04` | Done |
 
 ## Checkpoints: how to go back
 
