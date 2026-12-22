@@ -1,6 +1,6 @@
 # Checkpoint 4: Game feel
 
-Checkpoint branch: `checkpoint-04` (made after merge) · Pull request: see the PR titled "Checkpoint 4: Game feel"
+Checkpoint branch: `checkpoint-04` (made after merge) · Pull request: [#1](https://github.com/ahmad-a01/chrono-dash-game/pull/1)
 
 The rules didn't change, but the game now *feels* better. Dex's jump responds to how long you hold, he squashes and stretches, dust kicks up under his feet, crashes hit hard, and there's sound. Game designers call this **juice**: small touches that make every action feel satisfying.
 
